@@ -10,9 +10,15 @@ import type { AgentInvocationView } from "@/agents/organizational/public";
 export function AgentInvoke({
   definitionId,
   suggestedPrompt,
+  title = "Ask this agent",
+  prompt = "What would you like help with?",
+  actionLabel = "Ask this agent",
 }: {
   definitionId: string;
   suggestedPrompt: string;
+  title?: string;
+  prompt?: string;
+  actionLabel?: string;
 }) {
   const [result, formAction, pending] = useActionState<
     AgentInvocationView | null,
@@ -36,30 +42,34 @@ export function AgentInvoke({
             presence={presence}
             size="md"
           />
-          <span className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
-            {pending ? "Working" : "Request"}
-          </span>
+          <div>
+            <h3 className="text-base font-semibold tracking-tight text-foreground">{title}</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {pending ? "Working through the organization now." : prompt}
+            </p>
+          </div>
         </div>
         <label className="flex flex-col gap-2">
-          <span className="sr-only">Request</span>
+          <span className="sr-only">{prompt}</span>
           <Textarea
             name="input"
             required
             rows={5}
             maxLength={4000}
             defaultValue={suggestedPrompt}
+            placeholder={prompt}
             disabled={pending}
-            className="min-h-[8rem]"
+            className="min-h-36 text-base"
           />
         </label>
         <Button type="submit" disabled={pending} className="w-fit">
-          {pending ? "Working…" : "Ask this agent"}
+          {pending ? "Working…" : actionLabel}
         </Button>
       </form>
 
       {pending ? (
         <p className="text-sm text-muted-foreground" role="status">
-          The agent is reading organizational context. This stays on the server.
+          Reading the organization and preparing a response.
         </p>
       ) : null}
 
@@ -72,7 +82,7 @@ function InvocationResult({ result }: { result: AgentInvocationView }) {
   const failed = result.status === "failed" || result.status === "cancelled";
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-line px-4 py-4" aria-live="polite">
+    <section className="flex flex-col gap-3 border-t border-border pt-4" aria-live="polite">
       <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
         {failed ? "Did not finish" : "Response"} · {result.status}
         {result.iterations > 0 ? ` · ${result.iterations} steps` : ""}
@@ -84,12 +94,14 @@ function InvocationResult({ result }: { result: AgentInvocationView }) {
         <div className="whitespace-pre-wrap text-sm leading-6 text-mist">{result.response}</div>
       ) : null}
       {result.toolCalls.length > 0 ? (
-        <div>
-          <h3 className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Tool activity</h3>
+        <details>
+          <summary className="cursor-pointer text-xs uppercase tracking-[0.16em] text-muted-foreground">
+            Tool activity
+          </summary>
           <ul className="mt-2 flex flex-col gap-1.5">
             {result.toolCalls.map((call) => (
               <li key={call.id} className="text-xs text-mist">
-                <span className="font-medium text-foam">{call.name}</span>
+                <span className="font-medium text-foreground">{call.name}</span>
                 <span className="text-muted-foreground">
                   {" "}
                   · {call.status} · {call.durationMs}ms
@@ -98,7 +110,7 @@ function InvocationResult({ result }: { result: AgentInvocationView }) {
               </li>
             ))}
           </ul>
-        </div>
+        </details>
       ) : null}
     </section>
   );

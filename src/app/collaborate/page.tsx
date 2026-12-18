@@ -21,8 +21,8 @@ async function CollaborateContent() {
     <div className="flex flex-col gap-8">
       <PageHeader
         eyebrow="Collaborate"
-        title="Shared organizational workflows"
-        description="Three agents contribute to one objective through explicit handoffs. You stay in control of decisions and commitments."
+        title="Bring your team together around a goal."
+        description="People and AI agents work together, combining their capabilities to turn shared objectives into action."
       />
       <CollaborateHome collaborations={collaborations} agents={agents} />
     </div>

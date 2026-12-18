@@ -104,8 +104,8 @@ export function CollaborationWorkspace({
             <Progress value={progress} aria-label="Collaboration progress" />
           </div>
 
-          <ul className="grid gap-3 sm:grid-cols-3">
-            {view.participants.map((participant) => {
+          <ol className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-0">
+            {view.participants.map((participant, index) => {
               const character = resolveAgentCharacter({
                 definitionId: participant.definitionId,
                 name: participant.name,
@@ -115,29 +115,29 @@ export function CollaborationWorkspace({
               );
 
               return (
-                <li
-                  key={participant.definitionId}
-                  className="flex items-center gap-3 rounded-2xl border border-border bg-secondary/50 px-3 py-3"
-                >
+                <li key={participant.definitionId} className="flex min-w-0 flex-1 items-center gap-3">
                   <AgentCharacter
                     character={character}
-                    size="md"
+                    size="lg"
                     presence={presenceFor(step?.status)}
                   />
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-sm font-medium text-foreground">{participant.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      {step ? step.status.replaceAll("_", " ") : "Participant"}
+                      {step ? step.status.replaceAll("_", " ") : "On the team"}
                     </p>
                   </div>
+                  {index < view.participants.length - 1 ? (
+                    <span className="mx-2 hidden h-px w-8 shrink-0 bg-border sm:block" aria-hidden="true" />
+                  ) : null}
                 </li>
               );
             })}
-          </ul>
+          </ol>
 
           {working ? (
             <p className="text-sm text-muted-foreground" role="status">
-              The agents are working through the sequence. Completed steps stay visible.
+              The team is working through the objective. Finished steps stay visible.
             </p>
           ) : null}
           {error || view.errorMessage ? (
@@ -154,31 +154,37 @@ export function CollaborationWorkspace({
         </CardContent>
       </Card>
 
-      <section className="flex flex-col gap-4">
-        <h2 className="text-lg font-semibold tracking-tight">Workflow</h2>
-        <ol className="flex flex-col gap-4">
+      <section className="flex flex-col">
+        <h2 className="text-lg font-semibold tracking-tight">How the team worked</h2>
+        <ol className="mt-2">
           {view.steps.map((step, index) => {
             const character = resolveAgentCharacter({
               definitionId: step.agentDefinitionId,
               name: step.agentName,
             });
+            const next = view.steps[index + 1];
 
             return (
-              <li key={step.id} className="panel rounded-2xl p-5 sm:p-6">
+              <li
+                key={step.id}
+                className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-4 border-t border-border py-6"
+              >
+                <div className="flex flex-col items-center">
+                  <AgentCharacter
+                    character={character}
+                    size="lg"
+                    presence={presenceFor(step.status)}
+                  />
+                  {next ? <span className="mt-3 w-px flex-1 bg-border" aria-hidden="true" /> : null}
+                </div>
+                <div className="min-w-0">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <AgentCharacter
-                      character={character}
-                      size="md"
-                      presence={presenceFor(step.status)}
-                    />
-                    <div>
-                      <p className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
-                        Step {index + 1}
-                      </p>
-                      <h3 className="mt-1 text-base font-medium text-foreground">{step.title}</h3>
-                      <p className="mt-1 text-sm text-mist">{step.agentName}</p>
-                    </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">
+                      {index + 1} of {view.steps.length}
+                    </p>
+                    <h3 className="mt-1 text-base font-medium text-foreground">{step.title}</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">{step.agentName}</p>
                   </div>
                   <StatusBadge status={step.status} />
                 </div>
@@ -217,6 +223,12 @@ export function CollaborationWorkspace({
                     ) : null}
                   </details>
                 ) : null}
+                {next ? (
+                  <p className="mt-4 text-sm text-muted-foreground">
+                    Hands this on to {next.agentName}.
+                  </p>
+                ) : null}
+                </div>
               </li>
             );
           })}
@@ -228,8 +240,7 @@ export function CollaborationWorkspace({
           <div>
             <h2 className="text-lg font-semibold tracking-tight">Consolidated plan</h2>
             <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-              The shared result. Recommendations stay labeled as recommendations.
-              Nothing here assigns a person or sends a message.
+              The shared result. Facts, recommendations, assumptions and missing information stay distinct. Nothing here assigns a person or sends a message.
             </p>
           </div>
           <ArtifactView
@@ -242,7 +253,7 @@ export function CollaborationWorkspace({
       ) : null}
 
       <section className="flex flex-col gap-4">
-        <h2 className="text-lg font-semibold tracking-tight">Contributions</h2>
+        <h2 className="text-lg font-semibold tracking-tight">What each agent prepared</h2>
         {supporting.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             Each agent’s artifact appears here when that step finishes.

@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useMemo } from "react";
 import { startIntroductoryRowingCollaboration } from "@/app/collaborate/actions";
 import { DEFAULT_ROWING_DAY_OBJECTIVE } from "@/agents/collaboration/workflow";
+import { presentationFor, sortByWorkflow } from "@/components/agents/agent-presentation";
 import { AgentCharacter, resolveAgentCharacter } from "@/components/agents/characters/agent-character";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -23,56 +24,49 @@ export function CollaborateHome({
     startIntroductoryRowingCollaboration,
     null,
   );
+  const team = useMemo(() => sortByWorkflow(agents), [agents]);
 
   return (
-    <div className="flex flex-col gap-8">
-      <section className="panel rounded-[28px] p-6 sm:p-8">
-        <p className="text-[11px] uppercase tracking-[0.18em] text-sand">
-          Shared workflow
-        </p>
-        <h2 className="mt-2 text-2xl font-semibold tracking-tight">
-          Introductory rowing day
-        </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-mist">
-          The Organization Coordinator, Event Planner and Communications Agent
-          work as a team on one objective. They hand off a brief, an event plan
-          and a communications draft, then the Coordinator synthesizes a single
-          result. Nothing is assigned, sent or approved in this workspace.
-        </p>
+    <div className="flex flex-col gap-12">
+      <section className="flex flex-col gap-8">
+        <ol className="grid gap-8 md:grid-cols-3">
+          {team.map((agent, index) => {
+            const voice = presentationFor(agent);
 
-        <ol className="mt-6 grid gap-3 md:grid-cols-3">
-          {agents.map((agent) => (
-            <li
-              key={agent.agentId}
-              className="flex items-start gap-3 rounded-2xl border border-border px-4 py-4"
-            >
-              <AgentCharacter
-                character={resolveAgentCharacter({
-                  definitionId: agent.definitionId,
-                  name: agent.name,
-                })}
-                size="lg"
-              />
-              <div>
-                <p className="text-sm font-medium text-foreground">{agent.name}</p>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">{agent.purpose}</p>
-              </div>
-            </li>
-          ))}
+            return (
+              <li key={agent.agentId} className="flex flex-col gap-3">
+                <p className="text-xs text-muted-foreground">0{index + 1}</p>
+                <AgentCharacter
+                  character={resolveAgentCharacter({
+                    definitionId: agent.definitionId,
+                    name: agent.name,
+                  })}
+                  size="hero"
+                  className="h-28 w-28 md:h-36 md:w-36"
+                />
+                <div>
+                  <h2 className="text-base font-semibold tracking-tight">{voice.shortName}</h2>
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">{voice.summary}</p>
+                </div>
+              </li>
+            );
+          })}
         </ol>
 
-        <form action={formAction} className="mt-8 flex flex-col gap-3">
-          <label className="flex flex-col gap-2">
-            <span className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
-              Objective
+        <form action={formAction} className="flex flex-col gap-4 border-t border-border pt-8">
+          <label className="flex flex-col gap-3">
+            <span className="text-xl font-semibold tracking-tight">
+              What would you like your organization to achieve?
             </span>
             <Textarea
               name="objective"
-              rows={3}
+              required
+              rows={6}
               maxLength={4000}
               defaultValue={DEFAULT_ROWING_DAY_OBJECTIVE}
+              placeholder="What would you like your organization to achieve?"
               disabled={pending}
-              className="min-h-[5.5rem]"
+              className="min-h-40 text-base leading-7"
             />
           </label>
           <Button type="submit" disabled={pending} className="w-fit">
@@ -83,29 +77,33 @@ export function CollaborateHome({
               {state.error}
             </p>
           ) : null}
+          <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+            Your agents work together to create a shared plan. You remain in control of decisions
+            and commitments.
+          </p>
         </form>
       </section>
 
       <section className="flex flex-col gap-4">
-        <h2 className="text-lg font-semibold tracking-tight">Previous collaborations</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Earlier work</h2>
         {collaborations.length === 0 ? (
           <EmptyState
             title="No collaborations yet"
-            body="Start the introductory rowing day workflow to create the first shared workspace. Individual agent conversations on Agents remain available."
+            body="Start with an objective. The team will prepare a shared plan you can review. Conversations with a single agent stay on Agents."
           />
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className="border-y border-border">
             {collaborations.map((item) => (
-              <li key={item.id}>
+              <li key={item.id} className="border-b border-border last:border-b-0">
                 <Link
                   href={`/collaborate/${item.id}`}
-                  className="panel flex flex-col gap-2 rounded-2xl px-5 py-4 hover:border-teal/40"
+                  className="flex flex-col gap-2 py-4 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-sm font-medium text-foam">{item.workflowTitle}</p>
+                    <p className="text-sm font-medium text-foreground">{item.workflowTitle}</p>
                     <StatusBadge status={item.status} />
                   </div>
-                  <p className="text-sm leading-6 text-mist">{item.objective}</p>
+                  <p className="text-sm leading-6 text-muted-foreground">{item.objective}</p>
                   <p className="text-xs text-muted-foreground">
                     {item.initiativeTitle ? `${item.initiativeTitle} · ` : ""}
                     {formatStamp(item.createdAt)}

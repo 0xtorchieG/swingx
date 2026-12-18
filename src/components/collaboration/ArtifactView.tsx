@@ -41,7 +41,7 @@ export function ArtifactView({
   return (
     <article className={`panel rounded-2xl border-l-4 p-6 ${ARTIFACT_TONE[type]}`}>
       <div className="flex items-start gap-3">
-        <AgentCharacter character={character} size="md" />
+        <AgentCharacter character={character} size="lg" />
         <div>
           <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
             {labelFor(type)}
@@ -479,7 +479,7 @@ function humanize(value: string): string {
 function labelFor(type: CollaborationArtifactType): string {
   switch (type) {
     case "organizational_brief":
-      return "Organizational brief";
+      return "Brief";
     case "event_plan":
       return "Event plan";
     case "responsibility_proposals":

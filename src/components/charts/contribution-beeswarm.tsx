@@ -5,6 +5,7 @@ import {
   AgentCharacter,
   AgentMark,
   resolveAgentCharacter,
+  type AgentCharacterId,
 } from "@/components/agents/characters/agent-character";
 import type { ActivityRecord, AgentParticipant } from "@/types/organizational-context";
 
@@ -25,7 +26,7 @@ interface SwarmPoint {
   activityType: string;
   actorType: ActivityRecord["actorType"];
   actorLabel: string;
-  character: ReturnType<typeof resolveAgentCharacter>;
+  character: AgentCharacterId | null;
   area: Area;
   createdAt: string;
   x: number;
@@ -238,7 +239,7 @@ export function ContributionBeeswarm({
                   }
                 }}
               >
-                {point.actorType === "agent" ? (
+                {point.actorType === "agent" && point.character ? (
                   <g transform="translate(-11 -13) scale(0.18)">
                     <AgentMark character={point.character} />
                   </g>

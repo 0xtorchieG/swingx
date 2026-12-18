@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { presentationFor, sortByWorkflow } from "@/components/agents/agent-presentation";
 import { AgentCharacter, resolveAgentCharacter } from "@/components/agents/characters/agent-character";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import type { AgentParticipant, AgentRunSummary } from "@/types/organizational-context";
 import { AgentDetail } from "./AgentDetail";
 
@@ -15,59 +15,54 @@ export function AgentsView({
   runsByAgentId: Record<string, AgentRunSummary[]>;
   initialAgentId?: string | null;
 }) {
+  const ordered = useMemo(() => sortByWorkflow(agents), [agents]);
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(
     initialAgentId,
   );
   const selected = useMemo(
-    () => agents.find((agent) => agent.agentId === selectedAgentId) ?? agents[0] ?? null,
-    [agents, selectedAgentId],
+    () => ordered.find((agent) => agent.agentId === selectedAgentId) ?? ordered[0] ?? null,
+    [ordered, selectedAgentId],
   );
 
   if (!selected) {
     return (
       <p className="text-sm text-muted-foreground">
-        No organizational agents are registered in this demo organization yet.
+        No agents are part of this organization yet.
       </p>
     );
   }
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,280px)_minmax(0,1fr)]">
-      <nav className="panel rounded-[28px] p-4" aria-label="Organizational agents">
-        <p className="px-2 text-[11px] uppercase tracking-[0.2em] text-sand">Participants</p>
-        <ScrollArea className="mt-3 max-h-[70vh]">
-          <ul className="flex flex-col gap-1 pr-3">
-            {agents.map((agent) => {
-              const active = agent.agentId === selected.agentId;
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] lg:gap-10">
+      <nav aria-label="Agents" className="flex flex-col gap-1 sm:flex-row sm:overflow-x-auto lg:flex-col lg:overflow-visible">
+        {ordered.map((agent) => {
+          const active = agent.agentId === selected.agentId;
+          const voice = presentationFor(agent);
 
-              return (
-                <li key={agent.agentId}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedAgentId(agent.agentId)}
-                    className={`flex w-full items-start gap-3 rounded-2xl px-3 py-3 text-left focus-visible:ring-3 focus-visible:ring-ring/50 ${
-                      active ? "bg-secondary text-foreground" : "text-mist hover:bg-muted hover:text-foreground"
-                    }`}
-                  >
-                    <AgentCharacter
-                      character={resolveAgentCharacter({
-                        definitionId: agent.definitionId,
-                        name: agent.name,
-                      })}
-                      size="md"
-                    />
-                    <span>
-                      <span className="block text-sm font-medium">{agent.name}</span>
-                      <span className="mt-1 block text-xs leading-5 text-muted-foreground">
-                        {agent.purpose}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </ScrollArea>
+          return (
+            <button
+              key={agent.agentId}
+              type="button"
+              onClick={() => setSelectedAgentId(agent.agentId)}
+              aria-current={active ? "true" : undefined}
+              className={`flex items-center gap-3 rounded-2xl px-3 py-3 text-left focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-w-56 lg:min-w-0 ${
+                active ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              }`}
+            >
+              <AgentCharacter
+                character={resolveAgentCharacter({
+                  definitionId: agent.definitionId,
+                  name: agent.name,
+                })}
+                size="md"
+              />
+              <span>
+                <span className="block text-sm font-medium text-foreground">{voice.shortName}</span>
+                <span className="mt-1 block text-xs leading-5">{voice.teamLine}</span>
+              </span>
+            </button>
+          );
+        })}
       </nav>
       <AgentDetail
         agent={selected}

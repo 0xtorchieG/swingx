@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { AgentCharacter, resolveAgentCharacter } from "@/components/agents/characters/agent-character";
+import { sortByWorkflow } from "@/components/agents/agent-presentation";
+import { AgentCharacter } from "@/components/agents/characters/agent-character";
+import { resolveAgentCharacter } from "@/components/agents/characters/character-meta";
 import { ContributionBeeswarm } from "@/components/charts/contribution-beeswarm";
 import { GroupRadar } from "@/components/charts/group-radar";
 import { Button } from "@/components/ui/button";
@@ -86,7 +88,7 @@ export function OverviewView({
           <CardHeader>
             <p className="text-[11px] uppercase tracking-[0.18em] text-sand">Collaboration</p>
             <CardTitle className="text-xl">
-              {liveCollaboration ? liveCollaboration.workflowTitle : "No shared workflow yet"}
+              {liveCollaboration ? liveCollaboration.workflowTitle : "No shared work yet"}
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
@@ -102,13 +104,12 @@ export function OverviewView({
               </>
             ) : (
               <p className="text-sm leading-6 text-muted-foreground">
-                When the coordinator, planner and communications agent work a shared
-                objective, that workspace shows up here.
+                When the team takes on an objective together, that work shows up here.
               </p>
             )}
             {agents.length > 0 ? (
               <ul className="flex flex-wrap gap-3">
-                {agents.map((agent) => (
+                {sortByWorkflow(agents).map((agent) => (
                   <li key={agent.agentId}>
                     <Link
                       href={`/agents?agent=${agent.agentId}`}

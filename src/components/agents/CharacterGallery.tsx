@@ -1,6 +1,11 @@
 "use client";
 
-import { AgentCharacter, type AgentCharacterId, type AgentPresence } from "@/components/agents/characters/agent-character";
+import {
+  AgentCharacter,
+  type AgentCharacterId,
+  type AgentCharacterSize,
+  type AgentPresence,
+} from "@/components/agents/characters/agent-character";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,21 +24,22 @@ const CAST: Array<{
   {
     id: "coordinator",
     name: "Organization Coordinator",
-    personality: "Calm and observant. A balanced silhouette in deep teal.",
+    personality: "Wide and steady, with a short cap and level eyes.",
   },
   {
     id: "planner",
     name: "Event Planner",
-    personality: "Energetic and practical. A slightly tipped form with a coral accent.",
+    personality: "Leaner, with a raised pennant and brighter eyes.",
   },
   {
     id: "communications",
-    name: "Communications Agent",
-    personality: "Friendly and social. A softer shape with a lavender accent.",
+    name: "Communications",
+    personality: "Softer head, ears that stick out, and a small smile at rest.",
   },
 ];
 
 const STATES: AgentPresence[] = ["idle", "thinking", "working", "completed", "error"];
+const SIZES: AgentCharacterSize[] = ["sm", "md", "lg"];
 
 export function CharacterGallery() {
   return (
@@ -43,19 +49,28 @@ export function CharacterGallery() {
       </DialogTrigger>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Agent characters</DialogTitle>
+          <DialogTitle>The SwingX team</DialogTitle>
           <DialogDescription>
-            One family of participants. Shape and color tell them apart at a glance,
-            including in the network.
+            Three characters, one family. Compare them at profile size, in the directory, and at 32px.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-3">
           {CAST.map((agent) => (
-            <article key={agent.id} className="rounded-2xl border border-border bg-secondary/40 p-4">
-              <AgentCharacter character={agent.id} size="hero" className="mx-auto" />
-              <h3 className="mt-2 text-sm font-medium">{agent.name}</h3>
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">{agent.personality}</p>
-              <ul className="mt-3 flex flex-wrap gap-2">
+            <article key={agent.id} className="flex flex-col gap-3 border-t border-border pt-4">
+              <AgentCharacter character={agent.id} size="hero" />
+              <h3 className="text-sm font-medium">{agent.name}</h3>
+              <p className="text-sm leading-6 text-muted-foreground">{agent.personality}</p>
+              <ul className="flex items-end gap-3">
+                {SIZES.map((size) => (
+                  <li key={size} className="flex flex-col items-center gap-1">
+                    <AgentCharacter character={agent.id} size={size} />
+                    <span className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+                      {size === "sm" ? "32px" : size}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <ul className="flex flex-wrap gap-2">
                 {STATES.map((presence) => (
                   <li key={presence} className="flex flex-col items-center gap-1">
                     <AgentCharacter character={agent.id} presence={presence} size="sm" />
