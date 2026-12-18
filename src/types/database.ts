@@ -64,7 +64,8 @@ export interface Database {
         Row: {
           id: string;
           organization_id: string;
-          profile_id: string;
+          profile_id: string | null;
+          person_id: string | null;
           role: Database["public"]["Enums"]["organization_role"];
           membership_status: Database["public"]["Enums"]["membership_status"];
           created_at: string;
@@ -72,7 +73,8 @@ export interface Database {
         Insert: {
           id?: string;
           organization_id: string;
-          profile_id: string;
+          profile_id?: string | null;
+          person_id?: string | null;
           role?: Database["public"]["Enums"]["organization_role"];
           membership_status?: Database["public"]["Enums"]["membership_status"];
           created_at?: string;
@@ -80,7 +82,8 @@ export interface Database {
         Update: {
           id?: string;
           organization_id?: string;
-          profile_id?: string;
+          profile_id?: string | null;
+          person_id?: string | null;
           role?: Database["public"]["Enums"]["organization_role"];
           membership_status?: Database["public"]["Enums"]["membership_status"];
           created_at?: string;
@@ -98,6 +101,13 @@ export interface Database {
             columns: ["profile_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "organization_members_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
             referencedColumns: ["id"];
           },
         ];
@@ -507,6 +517,445 @@ export interface Database {
           },
         ];
       };
+      people: {
+        Row: {
+          id: string;
+          display_name: string;
+          first_name: string;
+          last_name: string;
+          bio: string | null;
+          joined_at: string | null;
+          membership_status: Database["public"]["Enums"]["membership_status"];
+          is_demo: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          display_name: string;
+          first_name: string;
+          last_name: string;
+          bio?: string | null;
+          joined_at?: string | null;
+          membership_status?: Database["public"]["Enums"]["membership_status"];
+          is_demo?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          display_name?: string;
+          first_name?: string;
+          last_name?: string;
+          bio?: string | null;
+          joined_at?: string | null;
+          membership_status?: Database["public"]["Enums"]["membership_status"];
+          is_demo?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      actors: {
+        Row: {
+          id: string;
+          organization_id: string;
+          actor_type: Database["public"]["Enums"]["participant_type"];
+          person_id: string | null;
+          agent_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          actor_type: Database["public"]["Enums"]["participant_type"];
+          person_id?: string | null;
+          agent_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          actor_type?: Database["public"]["Enums"]["participant_type"];
+          person_id?: string | null;
+          agent_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "actors_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "actors_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "actors_agent_id_fkey";
+            columns: ["agent_id"];
+            isOneToOne: true;
+            referencedRelation: "agents";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      organizational_roles: {
+        Row: {
+          id: string;
+          organization_id: string;
+          name: string;
+          slug: string;
+          description: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          name: string;
+          slug: string;
+          description?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          name?: string;
+          slug?: string;
+          description?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "organizational_roles_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      organizational_role_assignments: {
+        Row: {
+          id: string;
+          organization_id: string;
+          role_id: string;
+          person_id: string;
+          assigned_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          role_id: string;
+          person_id: string;
+          assigned_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          role_id?: string;
+          person_id?: string;
+          assigned_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "organizational_role_assignments_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "organizational_role_assignments_role_id_fkey";
+            columns: ["role_id"];
+            isOneToOne: false;
+            referencedRelation: "organizational_roles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "organizational_role_assignments_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      groups: {
+        Row: {
+          id: string;
+          organization_id: string;
+          name: string;
+          slug: string;
+          description: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          name: string;
+          slug: string;
+          description?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          name?: string;
+          slug?: string;
+          description?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "groups_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      group_memberships: {
+        Row: {
+          id: string;
+          organization_id: string;
+          group_id: string;
+          person_id: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          group_id: string;
+          person_id: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          group_id?: string;
+          person_id?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "group_memberships_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "group_memberships_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "group_memberships_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      skills: {
+        Row: {
+          id: string;
+          organization_id: string;
+          name: string;
+          slug: string;
+          kind: Database["public"]["Enums"]["skill_kind"];
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          name: string;
+          slug: string;
+          kind: Database["public"]["Enums"]["skill_kind"];
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          name?: string;
+          slug?: string;
+          kind?: Database["public"]["Enums"]["skill_kind"];
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "skills_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      person_skills: {
+        Row: {
+          id: string;
+          organization_id: string;
+          person_id: string;
+          skill_id: string;
+          proficiency: Database["public"]["Enums"]["proficiency_level"] | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          person_id: string;
+          skill_id: string;
+          proficiency?: Database["public"]["Enums"]["proficiency_level"] | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          person_id?: string;
+          skill_id?: string;
+          proficiency?: Database["public"]["Enums"]["proficiency_level"] | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "person_skills_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "person_skills_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "person_skills_skill_id_fkey";
+            columns: ["skill_id"];
+            isOneToOne: false;
+            referencedRelation: "skills";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      person_availability: {
+        Row: {
+          id: string;
+          person_id: string;
+          weekday: Database["public"]["Enums"]["weekday"];
+          start_time: string | null;
+          end_time: string | null;
+          is_available: boolean;
+          notes: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          person_id: string;
+          weekday: Database["public"]["Enums"]["weekday"];
+          start_time?: string | null;
+          end_time?: string | null;
+          is_available?: boolean;
+          notes?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          person_id?: string;
+          weekday?: Database["public"]["Enums"]["weekday"];
+          start_time?: string | null;
+          end_time?: string | null;
+          is_available?: boolean;
+          notes?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "person_availability_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      social_relationships: {
+        Row: {
+          id: string;
+          organization_id: string;
+          source_actor_id: string;
+          target_actor_id: string;
+          relationship_type: Database["public"]["Enums"]["social_relationship_type"];
+          strength: number | null;
+          description: string | null;
+          status: Database["public"]["Enums"]["social_relationship_status"];
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          source_actor_id: string;
+          target_actor_id: string;
+          relationship_type: Database["public"]["Enums"]["social_relationship_type"];
+          strength?: number | null;
+          description?: string | null;
+          status?: Database["public"]["Enums"]["social_relationship_status"];
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          source_actor_id?: string;
+          target_actor_id?: string;
+          relationship_type?: Database["public"]["Enums"]["social_relationship_type"];
+          strength?: number | null;
+          description?: string | null;
+          status?: Database["public"]["Enums"]["social_relationship_status"];
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "social_relationships_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "social_relationships_source_actor_id_fkey";
+            columns: ["source_actor_id"];
+            isOneToOne: false;
+            referencedRelation: "actors";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "social_relationships_target_actor_id_fkey";
+            columns: ["target_actor_id"];
+            isOneToOne: false;
+            referencedRelation: "actors";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -538,6 +987,25 @@ export interface Database {
         | "completed"
         | "cancelled";
       participant_type: "human" | "agent";
+      skill_kind: "expertise" | "interest";
+      proficiency_level: "novice" | "intermediate" | "advanced" | "expert";
+      weekday:
+        | "monday"
+        | "tuesday"
+        | "wednesday"
+        | "thursday"
+        | "friday"
+        | "saturday"
+        | "sunday";
+      social_relationship_type:
+        | "FRIENDS_WITH"
+        | "MENTORS"
+        | "COACHES"
+        | "TRAINS_WITH"
+        | "COLLABORATES_WITH"
+        | "BOAT_MATES_WITH"
+        | "INTRODUCED_BY";
+      social_relationship_status: "active" | "inactive";
       approval_status: "pending" | "approved" | "rejected" | "cancelled";
       agent_run_status:
         | "queued"
