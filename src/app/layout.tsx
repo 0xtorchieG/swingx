@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { CoralReef } from "@/components/atmosphere/CoralReef";
+import { AppShell } from "@/components/shell/AppShell";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,9 +15,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SwingX",
+  title: "SwingX — When everything clicks.",
   description:
-    "An AI-native operating system for purpose-driven organizations and communities.",
+    "The collective intelligence platform. An organizational coordination interface for people, capabilities, and relationships.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -24,7 +26,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <CoralReef />
+        <AppShell>{children}</AppShell>
+      </body>
     </html>
   );
 }

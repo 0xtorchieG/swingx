@@ -554,6 +554,46 @@ export async function getSubgraphAroundPerson(
   );
 }
 
+export async function getOrganizationSocialGraph(): Promise<SocialGraph> {
+  const context = await getOrganizationContext();
+  const client = getServiceClient();
+  const [actorResult, edgeRows] = await Promise.all([
+    client
+      .from("actors")
+      .select(actorSelect)
+      .eq("organization_id", context.organizationId),
+    queryList(
+      "Load organization relationships",
+      relationshipSchema,
+      client
+        .from("social_relationships")
+        .select(
+          "id, source_actor_id, target_actor_id, relationship_type, strength, description, status",
+        )
+        .eq("organization_id", context.organizationId)
+        .eq("status", "active"),
+    ),
+  ]);
+
+  if (actorResult.error) {
+    failQuery(actorResult.error, "Load organization actors");
+  }
+
+  const nodes = readRows(
+    "Load organization actors",
+    actorSchema,
+    normalizeActorRows(actorResult.data),
+  ).map(toNode);
+  const nodeIds = new Set(nodes.map((node) => node.actorId));
+  const edges = edgeRows
+    .map(toEdge)
+    .filter(
+      (edge) => nodeIds.has(edge.sourceActorId) && nodeIds.has(edge.targetActorId),
+    );
+
+  return graphFrom(nodes, edges, false);
+}
+
 export async function getSocialGraphSummary(input?: {
   limit?: number;
 }): Promise<SocialGraphSummary> {

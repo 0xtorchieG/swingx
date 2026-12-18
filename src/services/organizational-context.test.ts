@@ -29,7 +29,14 @@ import {
   searchMembersSchema,
   taskQuerySchema,
 } from "./inputs";
-import { listOrganizationMembers, listTasks, getOrganizationalSnapshot } from "./index";
+import { layoutSocialGraph } from "@/lib/graph-layout";
+import {
+  getOrganizationSocialGraph,
+  getOrganizationalSnapshot,
+  listMemberProfiles,
+  listOrganizationMembers,
+  listTasks,
+} from "./index";
 
 const DEMO_ID = "a0000000-0000-4000-8000-000000000001";
 
@@ -91,8 +98,10 @@ describe("organization context", () => {
       Expect<HasOrganizationId<typeof listOrganizationMembers>>,
       Expect<HasOrganizationId<typeof listTasks>>,
       Expect<HasOrganizationId<typeof getOrganizationalSnapshot>>,
-    ] = [false, false, false];
-    assert.deepEqual(checks, [false, false, false]);
+      Expect<HasOrganizationId<typeof getOrganizationSocialGraph>>,
+      Expect<HasOrganizationId<typeof listMemberProfiles>>,
+    ] = [false, false, false, false, false];
+    assert.deepEqual(checks, [false, false, false, false, false]);
     assert.equal(
       listMembersSchema.safeParse({ organizationId: DEMO_ID, limit: 10 }).success,
       false,
@@ -295,6 +304,30 @@ describe("social graph model", () => {
     });
     assert.equal(capped.nodeIds.length, 2);
     assert.equal(capped.truncated, true);
+  });
+
+  it("places the social graph deterministically", () => {
+    const nodes: GraphNode[] = [
+      {
+        actorId: "a",
+        actorType: "human",
+        label: "A",
+        personId: "p-a",
+        agentId: null,
+      },
+      {
+        actorId: "b",
+        actorType: "human",
+        label: "B",
+        personId: "p-b",
+        agentId: null,
+      },
+    ];
+    const first = layoutSocialGraph(nodes, [coaches], { a: "Board", b: "Crew" });
+    const second = layoutSocialGraph(nodes, [coaches], { a: "Board", b: "Crew" });
+    assert.deepEqual(first, second);
+    assert.ok(first.a && first.b);
+    assert.notEqual(first.a.x, first.b.x);
   });
 });
 

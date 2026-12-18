@@ -239,6 +239,23 @@ async function assemble(
   return rows.map((row) => toEntry(row, related));
 }
 
+export async function listAllOrganizationMembers(): Promise<MemberDirectoryEntry[]> {
+  const first = await listOrganizationMembers({ limit: 100, offset: 0 });
+
+  if (first.total <= first.items.length) {
+    return first.items;
+  }
+
+  const pages = [first.items];
+
+  for (let offset = 100; offset < first.total; offset += 100) {
+    const next = await listOrganizationMembers({ limit: 100, offset });
+    pages.push(next.items);
+  }
+
+  return pages.flat();
+}
+
 export async function listOrganizationMembers(
   input?: ListMembersInput,
 ): Promise<MemberPage> {

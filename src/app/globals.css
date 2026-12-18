@@ -1,26 +1,120 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ocean-950: #041016;
+  --ocean-900: #071820;
+  --ocean-800: #0c2430;
+  --ocean-700: #14313f;
+  --foam: #e8f4f2;
+  --mist: #b7cfcb;
+  --muted: #8aa8a3;
+  --teal: #2fbfb0;
+  --teal-deep: #1f7f75;
+  --turquoise: #6ee0d4;
+  --coral: #e07a5f;
+  --coral-soft: #f0a28c;
+  --sand: #e9c46a;
+  --line: color-mix(in oklab, var(--foam) 12%, transparent);
+  --panel: color-mix(in oklab, #0b1e28 78%, transparent);
+  --background: var(--ocean-950);
+  --foreground: var(--foam);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-ocean-950: var(--ocean-950);
+  --color-ocean-900: var(--ocean-900);
+  --color-ocean-800: var(--ocean-800);
+  --color-ocean-700: var(--ocean-700);
+  --color-foam: var(--foam);
+  --color-mist: var(--mist);
+  --color-muted: var(--muted);
+  --color-teal: var(--teal);
+  --color-teal-deep: var(--teal-deep);
+  --color-turquoise: var(--turquoise);
+  --color-coral: var(--coral);
+  --color-coral-soft: var(--coral-soft);
+  --color-sand: var(--sand);
+  --color-line: var(--line);
+  --color-panel: var(--panel);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--ocean-950);
 }
 
 body {
-  background: var(--background);
+  background: transparent;
   color: var(--foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--teal) 40%, transparent);
+  color: var(--foam);
+}
+
+.reef-layer {
+  opacity: 0.22;
+  white-space: pre;
+}
+
+.reef-layer-teal {
+  color: color-mix(in oklab, var(--teal) 78%, #8ec4c8);
+  animation: reef-drift 120s ease-in-out infinite alternate;
+}
+
+.reef-layer-coral {
+  color: color-mix(in oklab, var(--coral) 62%, #8a746c);
+  opacity: 0.12;
+  animation: reef-drift-alt 150s ease-in-out infinite alternate;
+}
+
+.reef-wash {
+  background:
+    radial-gradient(ellipse at 20% 110%, rgba(224, 122, 95, 0.12), transparent 42%),
+    radial-gradient(ellipse at 80% 100%, rgba(47, 191, 176, 0.16), transparent 46%),
+    linear-gradient(180deg, #071b24 0%, #041016 100%);
+}
+
+@keyframes reef-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(-2.4%, -1.2%, 0);
+  }
+}
+
+@keyframes reef-drift-alt {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(1.8%, -0.8%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reef-layer-teal,
+  .reef-layer-coral {
+    animation: none;
+  }
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(16px);
+}
+
+.stat-number {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
 }
