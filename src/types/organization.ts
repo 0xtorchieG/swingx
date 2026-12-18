@@ -26,6 +26,19 @@ export type AgentRunStatus =
   | "failed"
   | "awaiting_approval"
   | "cancelled";
+export type CollaborationStatus =
+  | "pending"
+  | "running"
+  | "failed"
+  | "completed"
+  | "cancelled";
+export type CollaborationStepStatus =
+  | "pending"
+  | "running"
+  | "completed"
+  | "failed"
+  | "skipped";
+export type CollaborationWorkItemStatus = "proposed";
 export type SkillKind = "expertise" | "interest";
 export type ProficiencyLevel = "novice" | "intermediate" | "advanced" | "expert";
 export type Weekday =
@@ -67,6 +80,10 @@ export type Task = TableRow<"tasks">;
 export type Approval = TableRow<"approvals">;
 export type AgentRun = TableRow<"agent_runs">;
 export type Activity = TableRow<"activities">;
+export type Collaboration = TableRow<"collaborations">;
+export type CollaborationStep = TableRow<"collaboration_steps">;
+export type CollaborationArtifact = TableRow<"collaboration_artifacts">;
+export type CollaborationWorkItem = TableRow<"collaboration_work_items">;
 
 export const ORGANIZATION_ROLES = [
   "owner",

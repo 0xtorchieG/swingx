@@ -106,7 +106,11 @@ Relationships are seeded from roles, groups and biographies, not at random. The 
 | `initiatives` | Coordinated work toward a goal. |
 | `tasks` | Actionable work assigned to a human member or an agent. Human assignees may be a `person_id` or a `profile_id`. |
 | `approvals` | Explicit, auditable decisions on sensitive actions. |
-| `agent_runs` | Complete agent run history. |
+| `agent_runs` | Complete agent run history. One individual agent invocation. |
+| `collaborations` | Coordinated multi-agent workflow around one objective. Distinct from `agent_runs`. |
+| `collaboration_steps` | Ordered execution steps of a collaboration. May link to one `agent_runs` row. |
+| `collaboration_artifacts` | Typed shared work products (brief, event plan, draft, consolidated plan). |
+| `collaboration_work_items` | Proposed work only. Not organizational tasks. |
 | `activities` | Append-mostly organizational activity log. |
 
 `organization_id` cannot be changed after insert on organization-scoped rows.
@@ -127,6 +131,7 @@ Membership checks still use `organization_members.profile_id = auth.uid()`. Demo
 | Approvals | Members can insert **pending** requests. Only owners and admins can decide them. Members cannot insert a pre-approved row. |
 | Tasks | Members can assign work. Human assignees must be active members (by `person_id` or `profile_id`); agent assignees must belong to the same organization. |
 | Agent runs | Members can read. Writes are service-role only. |
+| Collaborations | Members can read. Writes are service-role only. Child tables (steps, artifacts, proposed work items) follow the same rule. |
 | Activities | Members can read and insert. There is no update or delete policy. |
 
 ### Service role
@@ -137,7 +142,7 @@ The demo seed is applied in the Supabase SQL Editor as a privileged role. It doe
 
 ## Development seed
 
-`supabase/seed.sql` is generated from `scripts/generate-graph-seed.mjs` and is safe to run more than once. It upserts on stable primary keys. It does not create Auth users, profiles, agent runs, or activities.
+`supabase/seed.sql` is generated from `scripts/generate-graph-seed.mjs` and is safe to run more than once. It upserts on stable primary keys. It does not create Auth users, profiles, agent runs, collaborations, or activities.
 
 | Entity | Stable id | Value |
 | --- | --- | --- |

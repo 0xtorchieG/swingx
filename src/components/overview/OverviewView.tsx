@@ -148,6 +148,14 @@ export function OverviewView({
                       {initiative.description}
                     </p>
                   ) : null}
+                  {/introductory rowing/i.test(initiative.title) ? (
+                    <Link
+                      href="/collaborate"
+                      className="mt-3 inline-block text-sm text-teal hover:text-turquoise"
+                    >
+                      Open collaboration workspace
+                    </Link>
+                  ) : null}
                 </article>
               ))}
             </div>

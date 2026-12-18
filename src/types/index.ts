@@ -1,4 +1,20 @@
 export type {
+  Collaboration,
+  CollaborationArtifact,
+  CollaborationStep,
+  CollaborationWorkItem,
+} from "./organization";
+export type {
+  CollaborationArtifactRecord,
+  CollaborationArtifactType,
+  CollaborationRecord,
+  CollaborationStatus,
+  CollaborationStepRecord,
+  CollaborationSummary,
+  CollaborationWorkItemRecord,
+} from "./collaboration";
+
+export type {
   Database,
   Json,
   PublicEnums,

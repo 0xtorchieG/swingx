@@ -956,6 +956,282 @@ export interface Database {
           },
         ];
       };
+      collaborations: {
+        Row: {
+          id: string;
+          organization_id: string;
+          initiative_id: string | null;
+          workflow_id: string;
+          objective: string;
+          status: Database["public"]["Enums"]["collaboration_status"];
+          participating_agent_ids: string[];
+          current_step_key: string | null;
+          final_result: Json | null;
+          error_message: string | null;
+          created_at: string;
+          started_at: string | null;
+          completed_at: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          initiative_id?: string | null;
+          workflow_id: string;
+          objective: string;
+          status?: Database["public"]["Enums"]["collaboration_status"];
+          participating_agent_ids: string[];
+          current_step_key?: string | null;
+          final_result?: Json | null;
+          error_message?: string | null;
+          created_at?: string;
+          started_at?: string | null;
+          completed_at?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          initiative_id?: string | null;
+          workflow_id?: string;
+          objective?: string;
+          status?: Database["public"]["Enums"]["collaboration_status"];
+          participating_agent_ids?: string[];
+          current_step_key?: string | null;
+          final_result?: Json | null;
+          error_message?: string | null;
+          created_at?: string;
+          started_at?: string | null;
+          completed_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "collaborations_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "collaborations_initiative_id_fkey";
+            columns: ["initiative_id"];
+            isOneToOne: false;
+            referencedRelation: "initiatives";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      collaboration_steps: {
+        Row: {
+          id: string;
+          collaboration_id: string;
+          organization_id: string;
+          step_key: string;
+          step_index: number;
+          title: string;
+          agent_definition_id: string;
+          agent_run_id: string | null;
+          status: Database["public"]["Enums"]["collaboration_step_status"];
+          input: Json | null;
+          response_text: string | null;
+          tool_activity: Json;
+          error_message: string | null;
+          attempt_count: number;
+          started_at: string | null;
+          completed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          collaboration_id: string;
+          organization_id: string;
+          step_key: string;
+          step_index: number;
+          title: string;
+          agent_definition_id: string;
+          agent_run_id?: string | null;
+          status?: Database["public"]["Enums"]["collaboration_step_status"];
+          input?: Json | null;
+          response_text?: string | null;
+          tool_activity?: Json;
+          error_message?: string | null;
+          attempt_count?: number;
+          started_at?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          collaboration_id?: string;
+          organization_id?: string;
+          step_key?: string;
+          step_index?: number;
+          title?: string;
+          agent_definition_id?: string;
+          agent_run_id?: string | null;
+          status?: Database["public"]["Enums"]["collaboration_step_status"];
+          input?: Json | null;
+          response_text?: string | null;
+          tool_activity?: Json;
+          error_message?: string | null;
+          attempt_count?: number;
+          started_at?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "collaboration_steps_collaboration_id_fkey";
+            columns: ["collaboration_id"];
+            isOneToOne: false;
+            referencedRelation: "collaborations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "collaboration_steps_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "collaboration_steps_agent_run_id_fkey";
+            columns: ["agent_run_id"];
+            isOneToOne: false;
+            referencedRelation: "agent_runs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      collaboration_artifacts: {
+        Row: {
+          id: string;
+          collaboration_id: string;
+          organization_id: string;
+          step_id: string;
+          artifact_type: string;
+          contributing_agent_id: string;
+          payload: Json;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          collaboration_id: string;
+          organization_id: string;
+          step_id: string;
+          artifact_type: string;
+          contributing_agent_id: string;
+          payload: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          collaboration_id?: string;
+          organization_id?: string;
+          step_id?: string;
+          artifact_type?: string;
+          contributing_agent_id?: string;
+          payload?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "collaboration_artifacts_collaboration_id_fkey";
+            columns: ["collaboration_id"];
+            isOneToOne: false;
+            referencedRelation: "collaborations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "collaboration_artifacts_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "collaboration_artifacts_step_id_fkey";
+            columns: ["step_id"];
+            isOneToOne: false;
+            referencedRelation: "collaboration_steps";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      collaboration_work_items: {
+        Row: {
+          id: string;
+          collaboration_id: string;
+          organization_id: string;
+          step_id: string | null;
+          title: string;
+          description: string;
+          suggested_person_name: string | null;
+          suggested_agent_definition_id: string | null;
+          rationale: string;
+          dependencies: string[];
+          status: Database["public"]["Enums"]["collaboration_work_item_status"];
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          collaboration_id: string;
+          organization_id: string;
+          step_id?: string | null;
+          title: string;
+          description: string;
+          suggested_person_name?: string | null;
+          suggested_agent_definition_id?: string | null;
+          rationale: string;
+          dependencies?: string[];
+          status?: Database["public"]["Enums"]["collaboration_work_item_status"];
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          collaboration_id?: string;
+          organization_id?: string;
+          step_id?: string | null;
+          title?: string;
+          description?: string;
+          suggested_person_name?: string | null;
+          suggested_agent_definition_id?: string | null;
+          rationale?: string;
+          dependencies?: string[];
+          status?: Database["public"]["Enums"]["collaboration_work_item_status"];
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "collaboration_work_items_collaboration_id_fkey";
+            columns: ["collaboration_id"];
+            isOneToOne: false;
+            referencedRelation: "collaborations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "collaboration_work_items_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "collaboration_work_items_step_id_fkey";
+            columns: ["step_id"];
+            isOneToOne: false;
+            referencedRelation: "collaboration_steps";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -1014,6 +1290,19 @@ export interface Database {
         | "failed"
         | "awaiting_approval"
         | "cancelled";
+      collaboration_status:
+        | "pending"
+        | "running"
+        | "failed"
+        | "completed"
+        | "cancelled";
+      collaboration_step_status:
+        | "pending"
+        | "running"
+        | "completed"
+        | "failed"
+        | "skipped";
+      collaboration_work_item_status: "proposed";
     };
     CompositeTypes: Record<string, never>;
   };
