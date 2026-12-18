@@ -1,35 +1,166 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
+@custom-variant dark (&:is(.dark *));
+
+/*
+  SwingX design tokens.
+  Dark-first, inspired by DaisyUI Nord and Dim, tuned toward a deep-ocean palette.
+  Light values live under [data-theme="light"] so a future light mode can switch
+  tokens without rewriting components.
+*/
 :root {
-  --ocean-950: #041016;
-  --ocean-900: #071820;
-  --ocean-800: #0c2430;
-  --ocean-700: #14313f;
-  --foam: #e8f4f2;
-  --mist: #b7cfcb;
-  --muted: #8aa8a3;
-  --teal: #2fbfb0;
-  --teal-deep: #1f7f75;
-  --turquoise: #6ee0d4;
-  --coral: #e07a5f;
-  --coral-soft: #f0a28c;
-  --sand: #e9c46a;
-  --line: color-mix(in oklab, var(--foam) 12%, transparent);
-  --panel: color-mix(in oklab, #0b1e28 78%, transparent);
-  --background: var(--ocean-950);
-  --foreground: var(--foam);
+  --radius: 0.9rem;
+
+  --background: #0d1722;
+  --foreground: #e7eef3;
+  --card: #152230;
+  --card-foreground: #e7eef3;
+  --popover: #182636;
+  --popover-foreground: #e7eef3;
+  --primary: #8fb4cf;
+  --primary-foreground: #0c1620;
+  --secondary: #1d2b3a;
+  --secondary-foreground: #d7e4ec;
+  --muted: #1a2836;
+  --muted-foreground: #93a7b6;
+  --accent: #2c6d76;
+  --accent-foreground: #e7f6f4;
+  --destructive: #c46b5a;
+  --destructive-foreground: #fff4f1;
+  --border: color-mix(in oklab, #d5e4ee 16%, transparent);
+  --input: color-mix(in oklab, #d5e4ee 20%, transparent);
+  --ring: #8fb4cf;
+
+  --chart-1: #6e9eb4;
+  --chart-2: #d08b76;
+  --chart-3: #b3a4c8;
+  --chart-4: #d4c09a;
+  --chart-5: #8eae8a;
+
+  --success: #8eae8a;
+  --warning: #d4b483;
+  --lavender: #b3a4c8;
+
+  --sidebar: #121d2a;
+  --sidebar-foreground: #e7eef3;
+  --sidebar-primary: #8fb4cf;
+  --sidebar-primary-foreground: #0c1620;
+  --sidebar-accent: #1d2b3a;
+  --sidebar-accent-foreground: #e7eef3;
+  --sidebar-border: color-mix(in oklab, #d5e4ee 16%, transparent);
+  --sidebar-ring: #8fb4cf;
+
+  --ocean-950: #0b141d;
+  --ocean-900: #101c28;
+  --ocean-800: #173044;
+  --ocean-700: #214056;
+  --foam: var(--foreground);
+  --mist: #c5d4de;
+  --teal: #6eafa6;
+  --teal-deep: #2c6d76;
+  --turquoise: #9fd4cc;
+  --coral: #d08b76;
+  --coral-soft: #e3b1a2;
+  --sand: #d4c09a;
+  --line: var(--border);
+  --panel: var(--card);
+  --shadow-panel: 0 16px 40px rgb(4 10 16 / 0.32);
+}
+
+.dark {
+  --background: #0d1722;
+  --foreground: #e7eef3;
+  --card: #152230;
+  --card-foreground: #e7eef3;
+  --popover: #182636;
+  --popover-foreground: #e7eef3;
+  --primary: #8fb4cf;
+  --primary-foreground: #0c1620;
+  --secondary: #1d2b3a;
+  --secondary-foreground: #d7e4ec;
+  --muted: #1a2836;
+  --muted-foreground: #93a7b6;
+  --accent: #2c6d76;
+  --accent-foreground: #e7f6f4;
+  --destructive: #c46b5a;
+  --border: color-mix(in oklab, #d5e4ee 16%, transparent);
+  --input: color-mix(in oklab, #d5e4ee 20%, transparent);
+  --ring: #8fb4cf;
+  --chart-1: #6e9eb4;
+  --chart-2: #d08b76;
+  --chart-3: #b3a4c8;
+  --chart-4: #d4c09a;
+  --chart-5: #8eae8a;
+}
+
+[data-theme="light"] {
+  --background: #eef3f6;
+  --foreground: #1b2833;
+  --card: #f7fafb;
+  --card-foreground: #1b2833;
+  --popover: #ffffff;
+  --popover-foreground: #1b2833;
+  --primary: #3d6f8a;
+  --primary-foreground: #f4fafc;
+  --secondary: #e2eaef;
+  --secondary-foreground: #1b2833;
+  --muted: #e4ebf0;
+  --muted-foreground: #5c7180;
+  --accent: #d7ebe8;
+  --accent-foreground: #1c454b;
+  --destructive: #a84b3d;
+  --border: color-mix(in oklab, #1b2833 12%, transparent);
+  --input: color-mix(in oklab, #1b2833 14%, transparent);
+  --ring: #3d6f8a;
+  --foam: #1b2833;
+  --mist: #3e5362;
+  --panel: #f7fafb;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-lavender: var(--lavender);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
   --color-ocean-950: var(--ocean-950);
   --color-ocean-900: var(--ocean-900);
   --color-ocean-800: var(--ocean-800);
   --color-ocean-700: var(--ocean-700);
   --color-foam: var(--foam);
   --color-mist: var(--mist);
-  --color-muted: var(--muted);
   --color-teal: var(--teal);
   --color-teal-deep: var(--teal-deep);
   --color-turquoise: var(--turquoise);
@@ -38,46 +169,60 @@
   --color-sand: var(--sand);
   --color-line: var(--line);
   --color-panel: var(--panel);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --shadow-panel: var(--shadow-panel);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-html {
-  background: var(--ocean-950);
-}
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
 
-body {
-  background: transparent;
-  color: var(--foreground);
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
-}
+  html {
+    background: var(--ocean-950);
+  }
 
-::selection {
-  background: color-mix(in oklab, var(--teal) 40%, transparent);
-  color: var(--foam);
+  body {
+    background: transparent;
+    color: var(--foreground);
+    font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--teal) 42%, transparent);
+    color: var(--foreground);
+  }
 }
 
 .reef-layer {
-  opacity: 0.22;
+  opacity: 0.16;
   white-space: pre;
 }
 
 .reef-layer-teal {
-  color: color-mix(in oklab, var(--teal) 78%, #8ec4c8);
+  color: color-mix(in oklab, var(--teal) 70%, #8aa8b0);
   animation: reef-drift 120s ease-in-out infinite alternate;
 }
 
 .reef-layer-coral {
-  color: color-mix(in oklab, var(--coral) 62%, #8a746c);
-  opacity: 0.12;
+  color: color-mix(in oklab, var(--coral) 55%, #7d6a66);
+  opacity: 0.09;
   animation: reef-drift-alt 150s ease-in-out infinite alternate;
 }
 
 .reef-wash {
   background:
-    radial-gradient(ellipse at 20% 110%, rgba(224, 122, 95, 0.12), transparent 42%),
-    radial-gradient(ellipse at 80% 100%, rgba(47, 191, 176, 0.16), transparent 46%),
-    linear-gradient(180deg, #071b24 0%, #041016 100%);
+    radial-gradient(ellipse at 18% 112%, color-mix(in oklab, var(--coral) 16%, transparent), transparent 42%),
+    radial-gradient(ellipse at 82% 108%, color-mix(in oklab, var(--teal) 18%, transparent), transparent 46%),
+    linear-gradient(180deg, #101c28 0%, #0b141d 100%);
 }
 
 @keyframes reef-drift {
@@ -108,10 +253,9 @@ body {
 }
 
 .panel {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.18);
-  backdrop-filter: blur(16px);
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-panel);
 }
 
 .stat-number {

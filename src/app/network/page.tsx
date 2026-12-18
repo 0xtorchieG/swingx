@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { NetworkTabs } from "@/components/network/NetworkTabs";
 import { SocialGraph } from "@/components/network/SocialGraph";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PageSkeleton } from "@/components/ui/Skeleton";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { loadNetworkExplorer } from "@/lib/org-load";
 
 export default function NetworkPage({

@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { startIntroductoryRowingCollaboration } from "@/app/collaborate/actions";
 import { DEFAULT_ROWING_DAY_OBJECTIVE } from "@/agents/collaboration/workflow";
+import { AgentCharacter, resolveAgentCharacter } from "@/components/agents/characters/agent-character";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { Textarea } from "@/components/ui/textarea";
 import type { AgentParticipant } from "@/types/organizational-context";
 import type { CollaborationSummary } from "@/types/collaboration";
 
@@ -40,38 +44,40 @@ export function CollaborateHome({
           {agents.map((agent) => (
             <li
               key={agent.agentId}
-              className="rounded-2xl border border-line px-4 py-4"
+              className="flex items-start gap-3 rounded-2xl border border-border px-4 py-4"
             >
-              <p className="flex items-center gap-2 text-sm font-medium text-foam">
-                <span className="size-2 rotate-45 bg-sand" aria-hidden="true" />
-                {agent.name}
-              </p>
-              <p className="mt-2 text-sm leading-6 text-muted">{agent.purpose}</p>
+              <AgentCharacter
+                character={resolveAgentCharacter({
+                  definitionId: agent.definitionId,
+                  name: agent.name,
+                })}
+                size="lg"
+              />
+              <div>
+                <p className="text-sm font-medium text-foreground">{agent.name}</p>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">{agent.purpose}</p>
+              </div>
             </li>
           ))}
         </ol>
 
         <form action={formAction} className="mt-8 flex flex-col gap-3">
           <label className="flex flex-col gap-2">
-            <span className="text-xs uppercase tracking-[0.18em] text-muted">
+            <span className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
               Objective
             </span>
-            <textarea
+            <Textarea
               name="objective"
               rows={3}
               maxLength={4000}
               defaultValue={DEFAULT_ROWING_DAY_OBJECTIVE}
               disabled={pending}
-              className="min-h-[5.5rem] rounded-2xl border border-line bg-ocean-900/70 px-3 py-2 text-sm leading-6 text-foam outline-none ring-turquoise/40 focus:ring-2 disabled:opacity-60"
+              className="min-h-[5.5rem]"
             />
           </label>
-          <button
-            type="submit"
-            disabled={pending}
-            className="w-fit rounded-full border border-line bg-foam/10 px-4 py-2 text-sm text-foam hover:bg-foam/15 disabled:opacity-60"
-          >
+          <Button type="submit" disabled={pending} className="w-fit">
             {pending ? "Opening workspace…" : "Start collaboration"}
-          </button>
+          </Button>
           {state?.error ? (
             <p className="text-sm text-coral" role="alert">
               {state.error}
@@ -97,10 +103,10 @@ export function CollaborateHome({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="text-sm font-medium text-foam">{item.workflowTitle}</p>
-                    <StatusChip status={item.status} />
+                    <StatusBadge status={item.status} />
                   </div>
                   <p className="text-sm leading-6 text-mist">{item.objective}</p>
-                  <p className="text-xs text-muted">
+                  <p className="text-xs text-muted-foreground">
                     {item.initiativeTitle ? `${item.initiativeTitle} · ` : ""}
                     {formatStamp(item.createdAt)}
                     {item.errorMessage ? ` · ${item.errorMessage}` : ""}
@@ -112,23 +118,6 @@ export function CollaborateHome({
         )}
       </section>
     </div>
-  );
-}
-
-export function StatusChip({ status }: { status: string }) {
-  const tone =
-    status === "completed"
-      ? "text-teal"
-      : status === "failed"
-        ? "text-coral"
-        : status === "running"
-          ? "text-sand"
-          : "text-muted";
-
-  return (
-    <span className={`text-[11px] uppercase tracking-[0.16em] ${tone}`}>
-      {status.replace("_", " ")}
-    </span>
   );
 }
 

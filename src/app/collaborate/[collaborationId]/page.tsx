@@ -2,8 +2,9 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CollaborationWorkspace } from "@/components/collaboration/CollaborationWorkspace";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PageSkeleton } from "@/components/ui/Skeleton";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { loadCollaborationWorkspace } from "@/lib/org-load";
 import { OrganizationalInputError, OrganizationalNotFoundError } from "@/services";
 
@@ -53,12 +54,9 @@ async function CollaborationContent({
         title={view.workflowTitle}
         description={view.workflowDescription}
         actions={
-          <Link
-            href="/collaborate"
-            className="rounded-full border border-line px-4 py-2 text-sm text-mist hover:text-foam"
-          >
-            All collaborations
-          </Link>
+          <Button asChild variant="outline">
+            <Link href="/collaborate">All collaborations</Link>
+          </Button>
         }
       />
       <CollaborationWorkspace view={view} />

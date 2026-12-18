@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { ActivityView } from "@/components/activity/ActivityView";
-import { PageSkeleton } from "@/components/ui/Skeleton";
-import { loadActivity } from "@/lib/org-load";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
+import { loadActivity, loadOrganizationalAgents } from "@/lib/org-load";
 
 export default function ActivityPage() {
   return (
@@ -12,6 +12,9 @@ export default function ActivityPage() {
 }
 
 async function ActivityContent() {
-  const activities = await loadActivity();
-  return <ActivityView activities={activities} />;
+  const [activities, { agents }] = await Promise.all([
+    loadActivity(),
+    loadOrganizationalAgents(),
+  ]);
+  return <ActivityView activities={activities} agents={agents} />;
 }

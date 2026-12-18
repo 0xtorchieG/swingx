@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { CoralReef } from "@/components/atmosphere/CoralReef";
 import { AppShell } from "@/components/shell/AppShell";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -24,11 +25,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
-        <CoralReef />
-        <AppShell>{children}</AppShell>
+      <body className="flex min-h-full flex-col">
+        <TooltipProvider>
+          <CoralReef />
+          <AppShell>{children}</AppShell>
+        </TooltipProvider>
       </body>
     </html>
   );

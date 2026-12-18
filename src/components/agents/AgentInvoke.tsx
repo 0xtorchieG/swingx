@@ -2,6 +2,9 @@
 
 import { useActionState } from "react";
 import { invokeOrganizationalAgent } from "@/app/agents/actions";
+import { AgentCharacter, resolveAgentCharacter } from "@/components/agents/characters/agent-character";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import type { AgentInvocationView } from "@/agents/organizational/public";
 
 export function AgentInvoke({
@@ -16,32 +19,46 @@ export function AgentInvoke({
     FormData
   >(invokeOrganizationalAgent.bind(null, definitionId), null);
 
+  const presence = pending
+    ? "working"
+    : result?.status === "failed" || result?.status === "cancelled"
+      ? "error"
+      : result
+        ? "completed"
+        : "idle";
+
   return (
     <div className="flex flex-col gap-4">
       <form action={formAction} className="flex flex-col gap-3">
+        <div className="flex items-center gap-3">
+          <AgentCharacter
+            character={resolveAgentCharacter({ definitionId })}
+            presence={presence}
+            size="md"
+          />
+          <span className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
+            {pending ? "Working" : "Request"}
+          </span>
+        </div>
         <label className="flex flex-col gap-2">
-          <span className="text-xs uppercase tracking-[0.18em] text-muted">Request</span>
-          <textarea
+          <span className="sr-only">Request</span>
+          <Textarea
             name="input"
             required
             rows={5}
             maxLength={4000}
             defaultValue={suggestedPrompt}
             disabled={pending}
-            className="min-h-[8rem] rounded-2xl border border-line bg-ocean-900/70 px-3 py-2 text-sm leading-6 text-foam outline-none ring-turquoise/40 placeholder:text-muted focus:ring-2 disabled:opacity-60"
+            className="min-h-[8rem]"
           />
         </label>
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-full border border-line bg-foam/10 px-4 py-2 text-sm text-foam hover:bg-foam/15 disabled:opacity-60"
-        >
+        <Button type="submit" disabled={pending} className="w-fit">
           {pending ? "Working…" : "Ask this agent"}
-        </button>
+        </Button>
       </form>
 
       {pending ? (
-        <p className="text-sm text-muted" role="status">
+        <p className="text-sm text-muted-foreground" role="status">
           The agent is reading organizational context. This stays on the server.
         </p>
       ) : null}
@@ -56,7 +73,7 @@ function InvocationResult({ result }: { result: AgentInvocationView }) {
 
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-line px-4 py-4" aria-live="polite">
-      <p className="text-xs uppercase tracking-[0.18em] text-muted">
+      <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
         {failed ? "Did not finish" : "Response"} · {result.status}
         {result.iterations > 0 ? ` · ${result.iterations} steps` : ""}
       </p>
@@ -68,12 +85,12 @@ function InvocationResult({ result }: { result: AgentInvocationView }) {
       ) : null}
       {result.toolCalls.length > 0 ? (
         <div>
-          <h3 className="text-xs uppercase tracking-[0.18em] text-muted">Tool activity</h3>
+          <h3 className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Tool activity</h3>
           <ul className="mt-2 flex flex-col gap-1.5">
             {result.toolCalls.map((call) => (
               <li key={call.id} className="text-xs text-mist">
                 <span className="font-medium text-foam">{call.name}</span>
-                <span className="text-muted">
+                <span className="text-muted-foreground">
                   {" "}
                   · {call.status} · {call.durationMs}ms
                 </span>

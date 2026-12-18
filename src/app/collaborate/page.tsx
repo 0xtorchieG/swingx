@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { CollaborateHome } from "@/components/collaboration/CollaborateHome";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PageSkeleton } from "@/components/ui/Skeleton";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { loadCollaborationHome } from "@/lib/org-load";
 
 export const maxDuration = 180;

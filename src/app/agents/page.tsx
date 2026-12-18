@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import { AgentsView } from "@/components/agents/AgentsView";
+import { CharacterGallery } from "@/components/agents/CharacterGallery";
 import { NetworkTabs } from "@/components/network/NetworkTabs";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PageSkeleton } from "@/components/ui/Skeleton";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { loadOrganizationalAgents } from "@/lib/org-load";
 
 export default function AgentsPage({
@@ -33,7 +34,12 @@ async function AgentsContent({
         eyebrow="Agents"
         title="Organizational participants"
         description="Three AI agents share the same organization as the fifty human members. They read context, recommend, and draft. They do not send messages or assign people."
-        actions={<NetworkTabs />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <CharacterGallery />
+            <NetworkTabs />
+          </div>
+        }
       />
       <AgentsView
         agents={agents}

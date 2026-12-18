@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { GroupDetailView } from "@/components/groups/GroupDetailView";
-import { PageSkeleton } from "@/components/ui/Skeleton";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { loadGroupExplorer } from "@/lib/org-load";
 import { OrganizationalInputError, OrganizationalNotFoundError } from "@/services";
 

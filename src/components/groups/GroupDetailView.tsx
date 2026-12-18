@@ -24,7 +24,7 @@ export function GroupDetailView({
         title={group.name}
         description={group.description ?? "A cluster of people inside the club."}
       />
-      <p className="text-sm text-muted">{group.memberCount} members</p>
+      <p className="text-sm text-muted-foreground">{group.memberCount} members</p>
 
       <section className="panel rounded-[28px] p-6">
         <h2 className="text-lg font-semibold tracking-tight">Members</h2>
@@ -45,11 +45,11 @@ export function GroupDetailView({
                 >
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-sm font-medium text-foam">{member.displayName}</p>
-                    <span className="text-[10px] uppercase tracking-[0.14em] text-muted">
+                    <span className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
                       {membershipLabel(member.membershipStatus)}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-muted">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {member.organizationalRoles.map((role) => role.name).join(" · ") ||
                       "Member"}
                   </p>
@@ -79,13 +79,13 @@ function CapabilityList({
     <section className="panel rounded-[28px] p-6">
       <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
       {items.length === 0 ? (
-        <p className="mt-3 text-sm text-muted">Nothing recorded for this group.</p>
+        <p className="mt-3 text-sm text-muted-foreground">Nothing recorded for this group.</p>
       ) : (
         <ul className="mt-4 flex flex-col gap-2">
           {items.map((skill) => (
             <li key={skill.skillId} className="flex items-center justify-between text-sm">
               <span className="text-foam">{skill.name}</span>
-              <span className="text-muted">{skill.memberCount}</span>
+              <span className="text-muted-foreground">{skill.memberCount}</span>
             </li>
           ))}
         </ul>

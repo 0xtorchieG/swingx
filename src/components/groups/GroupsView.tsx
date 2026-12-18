@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { Progress } from "@/components/ui/progress";
 import type {
   GroupSummary,
   MemberDirectoryEntry,
@@ -55,7 +56,7 @@ export function GroupsView({
                   }`}
                 >
                   <span>{group.name}</span>
-                  <span className="text-xs text-muted">{group.memberCount}</span>
+                  <span className="text-xs text-muted-foreground">{group.memberCount}</span>
                 </button>
               </li>
             );
@@ -73,7 +74,7 @@ export function GroupsView({
                 {selected.description}
               </p>
             ) : null}
-            <p className="mt-3 text-sm text-muted">{selected.memberCount} members</p>
+            <p className="mt-3 text-sm text-muted-foreground">{selected.memberCount} members</p>
             <ul className="mt-6 grid gap-3 sm:grid-cols-2">
               {members.map((member) => (
                 <li key={member.personId}>
@@ -84,7 +85,7 @@ export function GroupsView({
                     <p className="text-sm font-medium text-foam">
                       {member.displayName}
                     </p>
-                    <p className="mt-1 text-xs text-muted">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       {member.organizationalRoles
                         .map((role) => role.name)
                         .join(" · ") || "Member"}
@@ -94,7 +95,7 @@ export function GroupsView({
               ))}
             </ul>
             {members.length === 0 ? (
-              <p className="mt-4 text-sm text-muted">No members in this group.</p>
+              <p className="mt-4 text-sm text-muted-foreground">No members in this group.</p>
             ) : null}
             <Link
               href={`/groups/${selected.slug}`}
@@ -116,7 +117,7 @@ export function GroupsView({
         <section className="panel rounded-[28px] p-6">
           <h2 className="text-lg font-semibold tracking-tight">Shared interests</h2>
           {interests.length === 0 ? (
-            <p className="mt-3 text-sm text-muted">No interests recorded.</p>
+            <p className="mt-3 text-sm text-muted-foreground">No interests recorded.</p>
           ) : (
             <DistributionList items={interests} />
           )}
@@ -135,14 +136,13 @@ function DistributionList({ items }: { items: SkillDistribution[] }) {
         <li key={skill.skillId}>
           <div className="flex items-center justify-between gap-3 text-sm">
             <span className="text-foam">{skill.name}</span>
-            <span className="text-muted">{skill.memberCount}</span>
+            <span className="text-muted-foreground">{skill.memberCount}</span>
           </div>
-          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-ocean-800">
-            <div
-              className="h-full rounded-full bg-teal/80"
-              style={{ width: `${Math.max(8, (skill.memberCount / max) * 100)}%` }}
-            />
-          </div>
+          <Progress
+            value={Math.max(8, (skill.memberCount / max) * 100)}
+            className="mt-1"
+            aria-label={`${skill.name}: ${skill.memberCount} people`}
+          />
         </li>
       ))}
     </ul>

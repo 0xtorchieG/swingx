@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { membershipLabel } from "@/lib/format";
+import { PersonAvatar } from "@/components/people/PersonAvatar";
+import { StatusBadge } from "@/components/ui/status-badge";
 import type {
   GroupSummary,
   MemberProfile,
@@ -80,14 +81,14 @@ export function PeopleDirectory({
           className="panel grid gap-3 rounded-[24px] p-4 md:grid-cols-2 xl:grid-cols-5"
           onSubmit={(event) => event.preventDefault()}
         >
-          <label className="flex flex-col gap-1 text-xs text-muted">
+          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
             Search
             <input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search by name"
-              className="rounded-xl border border-line bg-ocean-950/60 px-3 py-2 text-sm text-foam outline-none placeholder:text-muted focus:border-teal"
+              className="rounded-xl border border-line bg-ocean-950/60 px-3 py-2 text-sm text-foam outline-none placeholder:text-muted-foreground focus:border-teal"
             />
           </label>
           <FilterSelect
@@ -122,7 +123,7 @@ export function PeopleDirectory({
             ]}
           />
         </form>
-        <p className="text-xs text-muted">
+        <p className="text-xs text-muted-foreground">
           {filtered.length} of {profiles.length} people
         </p>
         {filtered.length === 0 ? (
@@ -145,27 +146,22 @@ export function PeopleDirectory({
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="font-medium text-foam">{member.displayName}</p>
-                        <p className="mt-1 text-xs text-muted">
-                          {member.organizationalRoles.map((role) => role.name).join(" · ") ||
-                            "Member"}
-                        </p>
+                      <div className="flex items-start gap-3">
+                        <PersonAvatar name={member.displayName} />
+                        <div>
+                          <p className="font-medium text-foreground">{member.displayName}</p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {member.organizationalRoles.map((role) => role.name).join(" · ") ||
+                              "Member"}
+                          </p>
+                        </div>
                       </div>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] ${
-                          member.membershipStatus === "active"
-                            ? "bg-teal/15 text-teal"
-                            : "bg-coral/15 text-coral"
-                        }`}
-                      >
-                        {membershipLabel(member.membershipStatus)}
-                      </span>
+                      <StatusBadge status={member.membershipStatus} />
                     </div>
                     <p className="mt-3 text-xs leading-5 text-mist">
                       {member.groups.map((group) => group.name).join(" · ") || "No group"}
                     </p>
-                    <p className="mt-2 text-xs text-muted">
+                    <p className="mt-2 text-xs text-muted-foreground">
                       {profile.expertise
                         .slice(0, 3)
                         .map((skill) => skill.name)
@@ -215,7 +211,7 @@ function FilterSelect({
   options: Array<{ value: string; label: string }>;
 }) {
   return (
-    <label className="flex flex-col gap-1 text-xs text-muted">
+    <label className="flex flex-col gap-1 text-xs text-muted-foreground">
       {label}
       <select
         value={value}

@@ -2,6 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AgentDetail } from "@/components/agents/AgentDetail";
+import { AgentMark, resolveAgentCharacter } from "@/components/agents/characters/agent-character";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { GRAPH_SPACE, layoutSocialGraph } from "@/lib/graph-layout";
 import type {
   AgentParticipant,
@@ -210,43 +218,44 @@ export function SocialGraph({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
           <div>
             <h2 className="text-sm font-medium text-foam">Living network</h2>
-            <p className="text-xs text-muted">
+            <p className="text-xs text-muted-foreground">
               Scroll to zoom · drag to pan · select a person or agent
             </p>
           </div>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              className="rounded-full border border-line px-3 py-1 text-xs text-mist hover:text-foam"
-              onClick={() => setView((current) => ({ ...current, k: Math.min(3.2, current.k * 1.2) }))}
-            >
-              Zoom in
-            </button>
-            <button
-              type="button"
-              className="rounded-full border border-line px-3 py-1 text-xs text-mist hover:text-foam"
-              onClick={() => setView((current) => ({ ...current, k: Math.max(0.45, current.k / 1.2) }))}
-            >
-              Zoom out
-            </button>
-            <button
-              type="button"
-              className="rounded-full border border-line px-3 py-1 text-xs text-mist hover:text-foam"
-              onClick={() => {
-                setView({ x: 0, y: 0, k: 1 });
-                clearSelection();
-              }}
-            >
-              Reset
-            </button>
-          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="outline" size="sm">
+                View
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onClick={() => setView((current) => ({ ...current, k: Math.min(3.2, current.k * 1.2) }))}
+              >
+                Zoom in
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => setView((current) => ({ ...current, k: Math.max(0.45, current.k / 1.2) }))}
+              >
+                Zoom out
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => {
+                  setView({ x: 0, y: 0, k: 1 });
+                  clearSelection();
+                }}
+              >
+                Reset
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
         <svg
           ref={svgRef}
           role="img"
           aria-label="Social network of SwingX Rowing Club people and agents"
           viewBox={`0 0 ${GRAPH_SPACE.width} ${GRAPH_SPACE.height}`}
-          className="h-[min(64vh,640px)] w-full touch-none bg-[radial-gradient(ellipse_at_center,rgba(47,191,176,0.07),transparent_58%)]"
+          className="h-[min(58vh,640px)] min-h-[320px] w-full touch-none bg-[radial-gradient(ellipse_at_center,rgba(111,175,166,0.08),transparent_58%)]"
           onWheel={onWheel}
           onPointerDown={(event) => {
             if (event.button !== 0) {
@@ -365,22 +374,27 @@ export function SocialGraph({
                   onMouseEnter={() => setHoverActorId(node.actorId)}
                   onMouseLeave={() => setHoverActorId(null)}
                 >
+                  <circle r="16" fill="transparent" />
                   {isHuman ? (
                     <circle
                       r={isSelected ? 13 : 9}
-                      fill={inactive ? "#0c2430" : isSelected ? "#6ee0d4" : "#2fbfb0"}
-                      stroke={inactive ? "#e07a5f" : "#e8f4f2"}
+                      fill={inactive ? "#173044" : isSelected ? "#9fd4cc" : "#6eafa6"}
+                      stroke={inactive ? "#d08b76" : "#e7eef3"}
                       strokeWidth={isSelected ? 2 : 1}
                       opacity={isNeighbor ? 1 : 0.18}
                     />
                   ) : (
-                    <polygon
-                      points={isSelected ? "0,-12 12,0 0,12 -12,0" : "0,-10 10,0 0,10 -10,0"}
-                      fill={isSelected ? "#f0d78c" : "#e9c46a"}
-                      stroke="#e8f4f2"
-                      strokeWidth={isSelected ? 2 : 1.5}
-                      opacity={isNeighbor ? 1 : 0.18}
-                    />
+                    <g opacity={isNeighbor ? 1 : 0.18} transform="translate(-14 -16) scale(0.24)">
+                      {isSelected ? (
+                        <circle cx="60" cy="68" r="48" fill="none" stroke="#e7eef3" strokeWidth="3" />
+                      ) : null}
+                      <AgentMark
+                        character={resolveAgentCharacter({
+                          definitionId: agentByActorId.get(node.actorId)?.definitionId,
+                          name: node.label,
+                        })}
+                      />
+                    </g>
                   )}
                   {labelVisible ? (
                     <text
@@ -434,7 +448,12 @@ function GraphLegend() {
         <span className="size-2.5 rounded-full bg-teal" /> Human
       </span>
       <span className="flex items-center gap-2">
-        <span className="size-2.5 rotate-45 bg-sand" /> Agent
+        {(["coordinator", "planner", "communications"] as const).map((character) => (
+          <svg key={character} width="18" height="18" viewBox="0 0 120 120" aria-hidden="true">
+            <AgentMark character={character} />
+          </svg>
+        ))}
+        Agents
       </span>
       <span className="flex items-center gap-2">
         <span className="size-2.5 rounded-full border border-coral bg-ocean-800" /> Inactive
