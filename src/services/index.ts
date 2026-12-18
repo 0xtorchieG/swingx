@@ -8,6 +8,19 @@ export {
 } from "./collaborations";
 export { getOrganizationalAgent, getOrganizationalAgentByDefinitionId, listOrganizationalAgents } from "./agents";
 export { listActivitiesByActor, listActivitiesByEntity, listActivitiesForInitiative, listActivitiesForPerson, listRecentActivities } from "./activity";
+export {
+  listInteractionHistory,
+  listInteractionHistoryForActor,
+  listInteractionHistoryForInitiative,
+} from "./interaction-history";
+export {
+  DEMO_SEED_SOURCE,
+  INTERACTION_EVENT_TYPES,
+  activityRecordToInteraction,
+  isSeededDemoMetadata,
+  isSimulatedMetadata,
+  toInteractionEvent,
+} from "./interaction-history-model";
 export { findMembersAvailable, findMembersForEventRequirement, findOverlappingAvailability, getMemberAvailability, listAvailabilityByPerson } from "./availability";
 export { DEMO_ORGANIZATION_ID, getDemoOrganizationContext, getOrganizationContext } from "./context";
 export { DemoOrganizationMissingError, OrganizationalDataError, OrganizationalInputError, OrganizationalNotFoundError } from "./errors";
@@ -21,4 +34,5 @@ export { listOrganizationalRoles } from "./roles";
 export { getOrganizationalSnapshot } from "./snapshot";
 export { getGoalDetails, getInitiativeDetails, listGoals, listInitiatives, listOpenTasks, listTasks, listTasksForGoal, listTasksForInitiative } from "./work";
 
-export type { ActivityActorInput, ActivityEntityInput, ActivityPageInput, AvailabilityQueryInput, EventRequirementInput, GroupBridgeInput, GroupFilterInput, GroupIdentityInput, HighlyConnectedInput, ListMembersInput, MutualConnectionsInput, OpenTaskQueryInput, OverlapInput, RoleFilterInput, SearchMembersInput, SkillFilterInput, SubgraphInput, TaskQueryInput } from "./inputs";
+export type { ActivityActorInput, ActivityEntityInput, ActivityPageInput, AvailabilityQueryInput, EventRequirementInput, GroupBridgeInput, GroupFilterInput, GroupIdentityInput, HighlyConnectedInput, InteractionHistoryInput, ListMembersInput, MutualConnectionsInput, OpenTaskQueryInput, OverlapInput, RoleFilterInput, SearchMembersInput, SkillFilterInput, SubgraphInput, TaskQueryInput } from "./inputs";
+export type { InteractionEventType } from "./interaction-history-model";

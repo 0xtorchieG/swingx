@@ -34,7 +34,9 @@ import {
   listMemberProfiles,
   identifyHighlyConnectedMembers,
   listActivitiesForInitiative,
+  listCollaborations,
   listGoals,
+  listInteractionHistory,
   listOpenTasks,
   listOrganizationMembers,
   listRecentActivities,
@@ -420,5 +422,76 @@ describe("hosted organizational context", {
       ),
     );
     assert.ok(health.checks.some((check) => check.name === "agents" && check.ok));
+  });
+
+  it("exposes seeded interaction history without changing social relationships", async () => {
+    const coordinator = "e0000000-0000-4000-8000-000000000001";
+    const claire = "c0000000-0000-4000-8000-000000000014";
+    const [
+      history,
+      seeded,
+      byInitiative,
+      byCoordinator,
+      byType,
+      collaborations,
+      graph,
+      openTasks,
+    ] = await Promise.all([
+      listInteractionHistory({ limit: 100 }),
+      listInteractionHistory({ seededOnly: true, limit: 100 }),
+      listInteractionHistory({ initiativeId: INITIATIVE, limit: 100 }),
+      listInteractionHistory({
+        actorType: "agent",
+        actorId: coordinator,
+        limit: 100,
+      }),
+      listInteractionHistory({
+        eventType: "responsibility.proposed",
+        seededOnly: true,
+        limit: 100,
+      }),
+      listCollaborations(),
+      getOrganizationSocialGraph(),
+      listOpenTasks(),
+    ]);
+
+    assert.ok(history.total >= 30);
+    assert.ok(seeded.total >= 30);
+    assert.ok(seeded.items.every((event) => event.isSeededDemoHistory));
+    assert.ok(seeded.items.some((event) => event.isSimulated));
+    assert.ok(
+      seeded.items.some(
+        (event) =>
+          event.sourceActor?.actorType === "human" &&
+          event.targetActor?.actorType === "agent",
+      ),
+    );
+    assert.ok(
+      seeded.items.some(
+        (event) =>
+          event.sourceActor?.actorType === "agent" &&
+          event.targetActor?.actorType === "human" &&
+          event.targetActor.actorId === claire,
+      ),
+    );
+    assert.ok(
+      seeded.items.some(
+        (event) =>
+          event.sourceActor?.actorType === "agent" &&
+          event.targetActor?.actorType === "agent",
+      ),
+    );
+    assert.ok(byInitiative.total >= 30);
+    assert.ok(byCoordinator.total > 0);
+    assert.equal(byType.total, 4);
+    assert.ok(
+      collaborations.some(
+        (item) =>
+          item.id === "f3000000-0000-4000-8000-000000000001" &&
+          item.status === "completed",
+      ),
+    );
+    assert.equal(graph.edges.length, 127);
+    assert.equal(openTasks.total, 0);
   });
 });

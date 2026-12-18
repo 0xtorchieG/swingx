@@ -21,7 +21,7 @@ import {
   listMemberProfiles,
   listOrganizationalAgents,
   listOrganizationalRoles,
-  listRecentActivities,
+  listInteractionHistory,
   listRecentAgentRuns,
 } from "@/services";
 import type { CollaborationSummary } from "@/types/collaboration";
@@ -33,6 +33,7 @@ import type {
   MemberDirectoryEntry,
   MemberPage,
   MemberProfile,
+  InteractionHistoryPage,
   OrganizationalSnapshot,
   SocialGraph,
 } from "@/types/organizational-context";
@@ -121,9 +122,9 @@ export async function loadGroupExplorer(slug: string): Promise<{
   return { group, members, expertise };
 }
 
-export async function loadActivity() {
+export async function loadActivity(): Promise<InteractionHistoryPage> {
   await connection();
-  return listRecentActivities({ limit: 50 });
+  return listInteractionHistory({ limit: 50 });
 }
 
 export async function loadPerson(personId: string): Promise<MemberProfile> {

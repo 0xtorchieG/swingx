@@ -110,8 +110,11 @@ where relationship.organization_id = 'a0000000-0000-4000-8000-000000000001'
     or target.organization_id <> relationship.organization_id
   );
 
--- 9. The seed does not insert tasks or activities. A non-zero count means
---    rows were added later. Services must not invent either.
+-- 9. Tasks stay empty. Activities are Ticket 10 demo history, all seeded.
+-- Expected: tasks = 0, activities >= 45, seeded_activities = activities
 select
   (select count(*) from public.tasks where organization_id = 'a0000000-0000-4000-8000-000000000001') as tasks,
-  (select count(*) from public.activities where organization_id = 'a0000000-0000-4000-8000-000000000001') as activities;
+  (select count(*) from public.activities where organization_id = 'a0000000-0000-4000-8000-000000000001') as activities,
+  (select count(*) from public.activities
+    where organization_id = 'a0000000-0000-4000-8000-000000000001'
+      and metadata @> '{"seeded": true}'::jsonb) as seeded_activities;

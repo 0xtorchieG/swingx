@@ -142,7 +142,7 @@ The demo seed is applied in the Supabase SQL Editor as a privileged role. It doe
 
 ## Development seed
 
-`supabase/seed.sql` is generated from `scripts/generate-graph-seed.mjs` and is safe to run more than once. It upserts on stable primary keys. It does not create Auth users, profiles, agent runs, collaborations, or activities.
+`supabase/seed.sql` is generated from `scripts/generate-graph-seed.mjs` (graph, people, agents) plus `scripts/generate-interaction-history-seed.mjs` (Ticket 10 demo history). It is safe to run more than once. It upserts on stable primary keys. It does not create Auth users or profiles. Interaction events, agent runs and one completed demo collaboration are synthetic history, marked in metadata or in the collaboration objective. They do not change social relationships, create tasks, send messages, or record live approvals.
 
 | Entity | Stable id | Value |
 | --- | --- | --- |
@@ -152,6 +152,9 @@ The demo seed is applied in the Supabase SQL Editor as a privileged role. It doe
 | People | `c0000000-0000-4000-8000-000000000001` … `050` | 50 fictional members |
 | Actors | `c1000000-0000-4000-8000-000000000001` … `050` | One human actor per demo person |
 | Memberships | `c2000000-0000-4000-8000-000000000001` … `050` | All system role `member` |
+| Activities | `f0000000-0000-4000-8000-000000000001` … `045` | Seeded demo interaction history |
+| Agent runs | `f2000000-0000-4000-8000-000000000001` … `004` | Four succeeded demo runs |
+| Collaboration | `f3000000-0000-4000-8000-000000000001` | Completed introductory-rowing-day demo pass |
 
 All 50 people are members of SwingX Rowing Club. Two are inactive for the season (Hana Kim, Martin Shaw). The rest are active.
 
