@@ -1,9 +1,15 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
-import type { OrganizationalSnapshot } from "@/types/organizational-context";
+import type { AgentParticipant, OrganizationalSnapshot } from "@/types/organizational-context";
 
-export function OverviewView({ snapshot }: { snapshot: OrganizationalSnapshot }) {
+export function OverviewView({
+  snapshot,
+  agents,
+}: {
+  snapshot: OrganizationalSnapshot;
+  agents: AgentParticipant[];
+}) {
   const { organization, statistics } = snapshot;
   const expertiseCount = snapshot.expertiseDistribution.filter(
     (skill) => skill.kind === "expertise",
@@ -176,6 +182,30 @@ export function OverviewView({ snapshot }: { snapshot: OrganizationalSnapshot })
           )}
         </section>
       </div>
+
+      {agents.length > 0 ? (
+        <section className="panel rounded-[28px] p-6">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold tracking-tight">Organizational agents</h2>
+            <Link href="/agents" className="text-sm text-teal hover:text-turquoise">
+              Ask an agent
+            </Link>
+          </div>
+          <ul className="mt-5 grid gap-4 md:grid-cols-3">
+            {agents.map((agent) => (
+              <li key={agent.agentId}>
+                <Link href={`/network?agent=${agent.agentId}`} className="block">
+                  <p className="flex items-center gap-2 text-sm font-medium text-foam hover:text-teal">
+                    <span className="size-2 rotate-45 bg-sand" aria-hidden="true" />
+                    {agent.name}
+                  </p>
+                  <p className="mt-2 text-sm leading-6 text-muted">{agent.purpose}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <p className="text-sm text-muted">
         {interestCount} shared interests sit alongside the expertise above. The

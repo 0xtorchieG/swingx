@@ -30,6 +30,7 @@ import {
   getOrganizationalSnapshot,
   getRelationshipsForPerson,
   getSocialGraphSummary,
+  listOrganizationalAgents,
   listMemberProfiles,
   identifyHighlyConnectedMembers,
   listActivitiesForInitiative,
@@ -227,14 +228,25 @@ describe("hosted organizational context", {
       getOrganizationSocialGraph(),
       listMemberProfiles(),
     ]);
-    assert.equal(fullGraph.nodes.length, 50);
+    assert.equal(fullGraph.nodes.length, 53);
+    assert.equal(fullGraph.nodes.filter((node) => node.actorType === "human").length, 50);
+    assert.equal(fullGraph.nodes.filter((node) => node.actorType === "agent").length, 3);
     assert.equal(fullGraph.edges.length, 127);
     assert.equal(fullGraph.truncated, false);
-    assert.ok(fullGraph.nodes.every((node) => node.actorType === "human"));
+    assert.ok(
+      fullGraph.nodes
+        .filter((node) => node.actorType === "human")
+        .every((node) => node.personId && node.agentId === null),
+    );
+    assert.ok(
+      fullGraph.nodes
+        .filter((node) => node.actorType === "agent")
+        .every((node) => node.agentId && node.personId === null),
+    );
     assert.equal(profiles.length, 50);
     assert.ok(profiles.some((profile) => profile.member.personId === HELENA && profile.expertise.length > 0));
 
-    assert.equal(summary.actorCount, 50);
+    assert.equal(summary.actorCount, 53);
     assert.equal(summary.activeRelationshipCount, 127);
     assert.ok(summary.highlyConnected.length > 0);
     assert.ok(
@@ -383,5 +395,30 @@ describe("hosted organizational context", {
     assert.equal(health.organization?.id, ORG_ID);
     const report = JSON.stringify(health);
     assert.equal(/service_role|postgres:\/\/|password|secret/i.test(report), false);
+  });
+
+  it("registers three organizational agents as actor participants", async () => {
+    const [agents, graph, health] = await Promise.all([
+      listOrganizationalAgents(),
+      getOrganizationSocialGraph(),
+      getOrganizationalContextHealth(),
+    ]);
+    const definitionIds = agents.map((agent) => agent.definitionId).sort();
+    const agentNodes = graph.nodes.filter((node) => node.actorType === "agent");
+
+    assert.equal(agents.length, 3);
+    assert.deepEqual(definitionIds, [
+      "communications-agent",
+      "event-planner",
+      "organization-coordinator",
+    ]);
+    assert.ok(agents.every((agent) => agent.actorId && agent.agentId && agent.allowedTools.length > 0));
+    assert.equal(agentNodes.length, 3);
+    assert.ok(
+      agents.every((agent) =>
+        agentNodes.some((node) => node.agentId === agent.agentId && node.actorId === agent.actorId),
+      ),
+    );
+    assert.ok(health.checks.some((check) => check.name === "agents" && check.ok));
   });
 });

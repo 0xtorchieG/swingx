@@ -54,7 +54,7 @@ export function loadXaiProviderConfig(
     apiKey,
     baseUrl: input.baseUrl ?? process.env.XAI_BASE_URL ?? DEFAULT_XAI_BASE_URL,
     model: input.model ?? process.env.XAI_MODEL ?? DEFAULT_XAI_MODEL,
-    timeoutMs: input.timeoutMs ?? 30_000,
+    timeoutMs: input.timeoutMs ?? 90_000,
   });
 
   if (!parsed.success) {

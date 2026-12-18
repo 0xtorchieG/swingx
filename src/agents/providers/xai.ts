@@ -394,6 +394,7 @@ export function createXaiClient(config: XaiProviderConfig): XaiResponsesClient {
     apiKey: config.apiKey,
     baseURL: config.baseUrl,
     timeout: config.timeoutMs,
+    maxRetries: 0,
   });
 
   return {

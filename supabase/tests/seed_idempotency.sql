@@ -1,6 +1,6 @@
 begin;
 
-select plan(8);
+select plan(10);
 
 -- The full 50-member seed lives in supabase/seed.sql and upserts on stable ids.
 -- This test checks the uniqueness contracts that make that seed re-runnable,
@@ -228,6 +228,88 @@ select throws_ok(
     )
   $$,
   '23514'
+);
+
+insert into public.agents (
+  id,
+  organization_id,
+  name,
+  description,
+  purpose,
+  agent_type,
+  status,
+  configuration
+)
+values (
+  'e0000000-0000-4000-8000-000000000001',
+  'a0000000-0000-4000-8000-000000000001',
+  'Organization Coordinator',
+  'Organizational intelligence and coordination.',
+  'Understand the organization as a whole and help people coordinate around shared goals.',
+  'organization-coordinator',
+  'active',
+  '{"definitionId":"organization-coordinator"}'::jsonb
+)
+on conflict (id) do update
+set
+  name = excluded.name,
+  description = excluded.description,
+  purpose = excluded.purpose,
+  agent_type = excluded.agent_type,
+  status = excluded.status,
+  configuration = excluded.configuration,
+  updated_at = now();
+
+insert into public.agents (
+  id,
+  organization_id,
+  name,
+  description,
+  purpose,
+  agent_type,
+  status,
+  configuration
+)
+values (
+  'e0000000-0000-4000-8000-000000000001',
+  'a0000000-0000-4000-8000-000000000001',
+  'Organization Coordinator',
+  'Organizational intelligence and coordination.',
+  'Understand the organization as a whole and help people coordinate around shared goals.',
+  'organization-coordinator',
+  'active',
+  '{"definitionId":"organization-coordinator"}'::jsonb
+)
+on conflict (id) do update
+set
+  name = excluded.name,
+  description = excluded.description,
+  purpose = excluded.purpose,
+  agent_type = excluded.agent_type,
+  status = excluded.status,
+  configuration = excluded.configuration,
+  updated_at = now();
+
+select is(
+  (
+    select count(*)::integer
+    from public.agents
+    where organization_id = 'a0000000-0000-4000-8000-000000000001'
+      and id = 'e0000000-0000-4000-8000-000000000001'
+  ),
+  1,
+  'upserting an organizational agent twice does not duplicate the row'
+);
+
+select is(
+  (
+    select count(*)::integer
+    from public.actors
+    where agent_id = 'e0000000-0000-4000-8000-000000000001'
+      and organization_id = 'a0000000-0000-4000-8000-000000000001'
+  ),
+  1,
+  'agent insert trigger does not create a second actor when the agent is upserted'
 );
 
 select * from finish();

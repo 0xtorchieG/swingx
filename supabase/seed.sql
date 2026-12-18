@@ -6,9 +6,12 @@
 --
 -- Expected counts after a clean seed:
 --   50 people, 50 memberships, 50 human actors
+--   3 AI agents, 3 agent actors (53 organizational actors total)
 --   7 groups, 89 group memberships
 --   12 organizational roles, 17 role assignments
 --   18 skills, 127 social relationships
+--   Agent relationship edges are not seeded. Existing relationship types are
+--   human-centric; fabricating ties would invent organizational facts.
 
 insert into public.organizations (id, name, description, purpose)
 values (
@@ -1035,7 +1038,7 @@ values
   ('c6000000-0000-4000-8000-000000000125', 'a0000000-0000-4000-8000-000000000001', 'c1000000-0000-4000-8000-000000000012', 'c1000000-0000-4000-8000-000000000009', 'COLLABORATES_WITH', 0.85, 'Training programme design.', 'active'),
   ('c6000000-0000-4000-8000-000000000126', 'a0000000-0000-4000-8000-000000000001', 'c1000000-0000-4000-8000-000000000008', 'c1000000-0000-4000-8000-000000000047', 'COLLABORATES_WITH', 0.65, 'Comms around river stewardship.', 'active'),
   ('c6000000-0000-4000-8000-000000000127', 'a0000000-0000-4000-8000-000000000001', 'c1000000-0000-4000-8000-000000000001', 'c1000000-0000-4000-8000-000000000043', 'COLLABORATES_WITH', 0.80, 'Board sponsorship of the introductory rowing day.', 'active')
-on conflict (id) do update
+  on conflict (id) do update
 set
   organization_id = excluded.organization_id,
   source_actor_id = excluded.source_actor_id,
@@ -1044,3 +1047,46 @@ set
   strength = excluded.strength,
   description = excluded.description,
   status = excluded.status;
+
+-- ---------------------------------------------------------------------------
+-- Organizational agents (Ticket 05)
+-- Persistent agent records plus actor identities. Re-running this seed must
+-- not create duplicate agents or actors. ensure_agent_actor creates an actor
+-- on insert; the following update pins that actor to a stable id.
+-- ---------------------------------------------------------------------------
+
+insert into public.agents (
+  id,
+  organization_id,
+  name,
+  description,
+  purpose,
+  agent_type,
+  status,
+  configuration
+)
+values
+  ('e0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'Organization Coordinator', 'Organizational intelligence and coordination. Understands the club as a whole and helps people coordinate around shared goals.', 'Understand the organization as a whole and help people coordinate around shared goals.', 'organization-coordinator', 'active', '{"definitionId":"organization-coordinator","capabilities":["Understand organizational structure, members, groups and roles","Read the social graph and identify relevant connections","Understand goals, initiatives and outstanding tasks","Identify people, capabilities and coordination gaps","Recommend specialist agents without commanding them","Provide a concise organizational overview"],"toolCategories":["organization","members","groups","roles","expertise","graph","availability","work","activity"]}'::jsonb),
+  ('e0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000001', 'Event Planner', 'Event planning and coordination. Turns an event objective into an actionable, people-aware plan.', 'Turn an event objective into an actionable, people-aware plan.', 'event-planner', 'active', '{"definitionId":"event-planner","capabilities":["Understand an event objective and its constraints","Discover relevant people using skills, interests, groups and roles","Consider recorded availability when proposing participants","Use social relationships to suggest useful introductions","Propose event responsibilities without assigning them","Identify missing information and coordination risks"],"toolCategories":["members","groups","roles","expertise","graph","availability","work"]}'::jsonb),
+  ('e0000000-0000-4000-8000-000000000003', 'a0000000-0000-4000-8000-000000000001', 'Communications Agent', 'Organizational communications. Helps the club communicate clearly with the right people.', 'Help the organization communicate effectively with the right people.', 'communications-agent', 'active', '{"definitionId":"communications-agent","capabilities":["Identify appropriate audiences from roles, groups and interests","Draft invitations, updates, reminders and coordination messages","Adapt tone to the intended audience","Explain why a recipient or group is relevant","Draft only — never send external messages"],"toolCategories":["organization","members","groups","roles","expertise","graph"]}'::jsonb)
+on conflict (id) do update
+set
+  organization_id = excluded.organization_id,
+  name = excluded.name,
+  description = excluded.description,
+  purpose = excluded.purpose,
+  agent_type = excluded.agent_type,
+  status = excluded.status,
+  configuration = excluded.configuration,
+  updated_at = now();
+
+update public.actors as actor
+set id = mapping.actor_id
+from (
+  values
+    ('e0000000-0000-4000-8000-000000000001'::uuid, 'e1000000-0000-4000-8000-000000000001'::uuid),
+    ('e0000000-0000-4000-8000-000000000002'::uuid, 'e1000000-0000-4000-8000-000000000002'::uuid),
+    ('e0000000-0000-4000-8000-000000000003'::uuid, 'e1000000-0000-4000-8000-000000000003'::uuid)
+) as mapping(agent_id, actor_id)
+where actor.agent_id = mapping.agent_id
+  and actor.id is distinct from mapping.actor_id;
