@@ -52,11 +52,20 @@ const agentExecutionResultSchema = z.object({
   model: z.string(),
   usage: z.unknown().nullable(),
   iterations: z.number(),
+  purposeAlignment: z
+    .object({
+      outcome: z.enum(["aligned", "adjacent", "out_of_scope", "unclear"]),
+      explanation: z.string(),
+      alternative: z.string().nullable(),
+    })
+    .nullable()
+    .optional(),
 });
 
 export const collaborationWorkflowInputSchema = z.object({
   stepKey: stepKeySchema,
   prompt: z.string().min(1),
+  purposeSubject: z.string().optional(),
   organizationId: z.string().optional(),
   databaseAgentId: z.string().optional(),
   collaborationId: z.string().optional(),
@@ -97,6 +106,7 @@ function createCollaborationStep(stepKey: CollaborationStepKey) {
             stepKey,
             workflowId: inputData.workflowId,
             runtime: "mastra",
+            purposeSubject: inputData.purposeSubject ?? inputData.prompt,
           },
         },
       });

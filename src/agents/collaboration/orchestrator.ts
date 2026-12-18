@@ -25,6 +25,13 @@ import { buildStepPrompt } from "./workflow";
 import type { CollaborationArtifactPayload } from "./schemas";
 import { createSwingxRequestContext } from "@/mastra/context";
 import type { CollaborationWorkflowInput } from "@/mastra/workflows/introductory-rowing-day";
+import {
+  assessmentBlocksExecution,
+  evaluatePurposeAlignment,
+  formatPurposeResponse,
+  loadPurposeContext,
+} from "../purpose";
+import { CONFIGURED_MISSION_FALLBACK } from "../purpose/config";
 
 const MAX_ORCHESTRATOR_LOOPS = 8;
 const MAX_STEP_ATTEMPTS = 3;
@@ -250,11 +257,66 @@ async function executeClaimedStep(
     },
   });
 
+  if (deps.runtime.evaluatePurpose) {
+    let purposeContext;
+    try {
+      purposeContext = await (deps.runtime.loadPurposeContext ?? loadPurposeContext)();
+    } catch {
+      purposeContext = {
+        organizationName: "the organization",
+        mission: CONFIGURED_MISSION_FALLBACK,
+        missionSource: "configuration" as const,
+        goals: [],
+        initiatives: [],
+      };
+    }
+
+    const catalog = catalogEntryFor(stepDef.agentId);
+    const assessment = await evaluatePurposeAlignment(
+      {
+        request: `${stepDef.title}: ${collaboration.objective}`,
+        agent: {
+          id: stepDef.agentId,
+          name: catalog?.name ?? stepDef.agentId,
+          purpose: catalog?.purpose ?? "",
+          responsibilities: catalog?.capabilities ? [...catalog.capabilities] : [],
+        },
+        context: purposeContext,
+      },
+      deps.runtime.evaluatePurpose,
+    );
+
+    if (assessmentBlocksExecution(assessment)) {
+      const message = formatPurposeResponse(assessment, purposeContext);
+      const completedAt = new Date().toISOString();
+      await deps.repository.updateStep(stepId, {
+        status: "failed",
+        responseText: message,
+        toolActivity: [],
+        errorMessage: message,
+        completedAt,
+        input: {
+          objective: collaboration.objective,
+          stepKey: stepDef.key,
+          priorArtifactTypes: priorArtifacts.map((artifact) => artifact.artifactType),
+          runtime: "mastra",
+          purposeAlignment: assessment,
+        },
+      });
+      return deps.repository.update(collaboration.id, {
+        status: "failed",
+        currentStepKey: stepDef.key,
+        errorMessage: message,
+      });
+    }
+  }
+
   const result = await executeCollaborationWorkflowStep({
     runtime: deps.runtime,
     agentId: stepDef.agentId,
     stepKey: stepDef.key,
     prompt,
+    purposeSubject: collaboration.objective,
     organizationId: deps.directory.organizationId,
     databaseAgentId,
     collaborationId: collaboration.id,
@@ -272,6 +334,27 @@ async function executeClaimedStep(
   }));
 
   const completedAt = result.completedAt ?? new Date().toISOString();
+
+  if (
+    result.purposeAlignment &&
+    (result.purposeAlignment.outcome === "out_of_scope" ||
+      result.purposeAlignment.outcome === "unclear")
+  ) {
+    const message = result.response ?? result.purposeAlignment.explanation;
+    await deps.repository.updateStep(stepId, {
+      status: "failed",
+      agentRunId: result.executionId || null,
+      responseText: message,
+      toolActivity,
+      errorMessage: message,
+      completedAt,
+    });
+    return deps.repository.update(collaboration.id, {
+      status: "failed",
+      currentStepKey: stepDef.key,
+      errorMessage: message,
+    });
+  }
 
   if (result.status !== "completed" || !result.response) {
     const message =
@@ -436,6 +519,7 @@ async function executeCollaborationWorkflowStep(params: {
   agentId: CollaborationAgentDefinitionId;
   stepKey: CollaborationStepDefinition["key"];
   prompt: string;
+  purposeSubject: string;
   organizationId: string;
   databaseAgentId: string;
   collaborationId: string;
@@ -454,6 +538,7 @@ async function executeCollaborationWorkflowStep(params: {
         stepKey: params.stepKey,
         workflowId: params.workflowId,
         mastraRunId: run.runId,
+        purposeSubject: params.purposeSubject,
       },
     },
     executeAgent: (request) => params.runtime.executeAgent(request),
@@ -462,6 +547,7 @@ async function executeCollaborationWorkflowStep(params: {
   const inputData: CollaborationWorkflowInput = {
     stepKey: params.stepKey,
     prompt: params.prompt,
+    purposeSubject: params.purposeSubject,
     organizationId: params.organizationId,
     databaseAgentId: params.databaseAgentId,
     collaborationId: params.collaborationId,

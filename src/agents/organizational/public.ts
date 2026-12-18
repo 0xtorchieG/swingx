@@ -19,6 +19,11 @@ export interface AgentInvocationView {
   iterations: number;
   startedAt: string;
   completedAt: string | null;
+  purposeAlignment?: {
+    outcome: "aligned" | "adjacent" | "out_of_scope" | "unclear";
+    explanation: string;
+    alternative: string | null;
+  } | null;
 }
 
 export function toInvocationView(result: AgentExecutionResult): AgentInvocationView {
@@ -38,5 +43,6 @@ export function toInvocationView(result: AgentExecutionResult): AgentInvocationV
     iterations: result.iterations,
     startedAt: result.startedAt,
     completedAt: result.completedAt,
+    purposeAlignment: result.purposeAlignment ?? null,
   };
 }
