@@ -1,14 +1,14 @@
 import "server-only";
 
 export { listActivitiesByActor, listActivitiesByEntity, listActivitiesForInitiative, listActivitiesForPerson, listRecentActivities } from "./activity";
-export { findMembersAvailable, findMembersForEventRequirement, findOverlappingAvailability, getMemberAvailability } from "./availability";
+export { findMembersAvailable, findMembersForEventRequirement, findOverlappingAvailability, getMemberAvailability, listAvailabilityByPerson } from "./availability";
 export { DEMO_ORGANIZATION_ID, getDemoOrganizationContext, getOrganizationContext } from "./context";
 export { DemoOrganizationMissingError, OrganizationalDataError, OrganizationalInputError, OrganizationalNotFoundError } from "./errors";
-export { findConnectionsBetweenGroups, findMutualConnections, findPeopleWithExpertise, getConnectionsByRelationshipType, getImmediateNetwork, getRelationshipsForPerson, getSocialGraphSummary, getSubgraphAroundPerson, identifyHighlyConnectedMembers } from "./social-graph";
+export { findConnectionsBetweenGroups, findMutualConnections, findPeopleWithExpertise, getConnectionsByRelationshipType, getImmediateNetwork, getOrganizationSocialGraph, getRelationshipsForPerson, getSocialGraphSummary, getSubgraphAroundPerson, identifyHighlyConnectedMembers } from "./social-graph";
 export { findMembersWithSkill, findPeopleSharingInterest, getGroupDetails, getGroupExpertise, getGroupMembers, listExpertiseDistribution, listGroups } from "./groups";
 export { getOrganizationalContextHealth } from "./health";
-export { filterMembersByExpertise, filterMembersByGroup, filterMembersByOrganizationalRole, getMember, listOrganizationMembers, searchMembersByName } from "./member-directory";
-export { getMemberProfile } from "./member-profile";
+export { filterMembersByExpertise, filterMembersByGroup, filterMembersByOrganizationalRole, getMember, listAllOrganizationMembers, listOrganizationMembers, searchMembersByName } from "./member-directory";
+export { getMemberProfile, listMemberProfiles } from "./member-profile";
 export { getOrganizationDetails, getOrganizationOverview, getOrganizationStatistics } from "./organization";
 export { listOrganizationalRoles } from "./roles";
 export { getOrganizationalSnapshot } from "./snapshot";

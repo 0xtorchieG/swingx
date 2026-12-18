@@ -165,15 +165,10 @@ async function matchCandidates(
   };
 }
 
-export async function getMemberAvailability(personId: string): Promise<{
-  personId: string;
-  recorded: boolean;
-  windows: AvailabilityWindow[];
-}> {
-  const member = await getMember(personId);
-  const rows = await loadWindowRows([member.personId]);
+function sortWindows(windows: AvailabilityWindow[]): AvailabilityWindow[] {
   const weekdayOrder = new Map(WEEKDAYS.map((weekday, index) => [weekday, index]));
-  const windows = rows.map(toWindow).sort((left, right) => {
+
+  return [...windows].sort((left, right) => {
     const day = (weekdayOrder.get(left.weekday) ?? 0) - (weekdayOrder.get(right.weekday) ?? 0);
 
     if (day !== 0) {
@@ -182,11 +177,43 @@ export async function getMemberAvailability(personId: string): Promise<{
 
     return (left.startTime ?? "").localeCompare(right.startTime ?? "");
   });
+}
+
+export async function listAvailabilityByPerson(
+  personIds: readonly string[],
+): Promise<Record<string, { recorded: boolean; windows: AvailabilityWindow[] }>> {
+  const rows = await loadWindowRows(personIds);
+  const grouped = groupWindows(rows);
+  const result: Record<string, { recorded: boolean; windows: AvailabilityWindow[] }> =
+    {};
+
+  for (const personId of personIds) {
+    const windows = sortWindows((grouped.get(personId) ?? []).map(toWindow));
+    result[personId] = {
+      recorded: windows.length > 0,
+      windows,
+    };
+  }
+
+  return result;
+}
+
+export async function getMemberAvailability(personId: string): Promise<{
+  personId: string;
+  recorded: boolean;
+  windows: AvailabilityWindow[];
+}> {
+  const member = await getMember(personId);
+  const listed = await listAvailabilityByPerson([member.personId]);
+  const availability = listed[member.personId] ?? {
+    recorded: false,
+    windows: [],
+  };
 
   return {
     personId: member.personId,
-    recorded: windows.length > 0,
-    windows,
+    recorded: availability.recorded,
+    windows: availability.windows,
   };
 }
 

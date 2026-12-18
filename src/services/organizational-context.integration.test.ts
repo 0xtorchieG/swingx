@@ -26,9 +26,11 @@ import {
   getMemberProfile,
   getOrganizationOverview,
   getOrganizationalContextHealth,
+  getOrganizationSocialGraph,
   getOrganizationalSnapshot,
   getRelationshipsForPerson,
   getSocialGraphSummary,
+  listMemberProfiles,
   identifyHighlyConnectedMembers,
   listActivitiesForInitiative,
   listGoals,
@@ -220,6 +222,17 @@ describe("hosted organizational context", {
         }
       }
     }
+
+    const [fullGraph, profiles] = await Promise.all([
+      getOrganizationSocialGraph(),
+      listMemberProfiles(),
+    ]);
+    assert.equal(fullGraph.nodes.length, 50);
+    assert.equal(fullGraph.edges.length, 127);
+    assert.equal(fullGraph.truncated, false);
+    assert.ok(fullGraph.nodes.every((node) => node.actorType === "human"));
+    assert.equal(profiles.length, 50);
+    assert.ok(profiles.some((profile) => profile.member.personId === HELENA && profile.expertise.length > 0));
 
     assert.equal(summary.actorCount, 50);
     assert.equal(summary.activeRelationshipCount, 127);
