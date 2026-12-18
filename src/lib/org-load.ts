@@ -24,7 +24,13 @@ import {
   listRecentActivities,
   listRecentAgentRuns,
 } from "@/services";
+import { loadInteractionHistory } from "@/lib/interaction-history";
+import {
+  enrichInteractionHistory,
+  participantLookup,
+} from "@/lib/interaction-model";
 import type { CollaborationSummary } from "@/types/collaboration";
+import type { InteractionHistory } from "@/types/interaction-history";
 import type {
   AgentParticipant,
   AgentRunSummary,
@@ -75,6 +81,17 @@ export async function loadNetworkExplorer(): Promise<{
   };
 }
 
+export async function loadNetworkInteractions(input: {
+  profiles: MemberProfile[];
+  agents: AgentParticipant[];
+}): Promise<InteractionHistory> {
+  const history = await loadInteractionHistory();
+  return enrichInteractionHistory(
+    history,
+    participantLookup({ profiles: input.profiles, agents: input.agents }),
+  );
+}
+
 export async function loadOrganizationalAgents(): Promise<{
   agents: AgentParticipant[];
   runsByAgentId: Record<string, AgentRunSummary[]>;
@@ -121,9 +138,27 @@ export async function loadGroupExplorer(slug: string): Promise<{
   return { group, members, expertise };
 }
 
-export async function loadActivity() {
+export async function loadActivity(): Promise<{
+  activities: Awaited<ReturnType<typeof listRecentActivities>>;
+  interactions: InteractionHistory;
+  agents: AgentParticipant[];
+}> {
   await connection();
-  return listRecentActivities({ limit: 50 });
+  const [activities, interactions, agents, members] = await Promise.all([
+    listRecentActivities({ limit: 50 }),
+    loadInteractionHistory(),
+    listOrganizationalAgents(),
+    listAllOrganizationMembers(),
+  ]);
+
+  return {
+    activities,
+    interactions: enrichInteractionHistory(
+      interactions,
+      participantLookup({ members, agents }),
+    ),
+    agents,
+  };
 }
 
 export async function loadPerson(personId: string): Promise<MemberProfile> {

@@ -28,7 +28,7 @@ function unitFromHash(hash: number, salt: number): number {
 
 export function layoutSocialGraph(
   nodes: readonly GraphNode[],
-  edges: readonly GraphEdge[],
+  edges: readonly Pick<GraphEdge, "sourceActorId" | "targetActorId">[],
   homeGroupByActorId: Readonly<Record<string, string>>,
 ): Record<string, GraphPoint> {
   const width = GRAPH_SPACE.width;

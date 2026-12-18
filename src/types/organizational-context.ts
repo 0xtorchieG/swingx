@@ -304,6 +304,30 @@ export interface ActivityRecord {
 
 export type ActivityPage = PageResult<ActivityRecord>;
 
+/**
+ * Ticket 10 interaction-history contract.
+ * An interaction is a recorded event, not a lasting social relationship.
+ */
+export interface InteractionActorRef {
+  actorType: ParticipantType;
+  actorId: string;
+}
+
+export interface InteractionEvent {
+  id: string;
+  occurredAt: string;
+  eventType: string;
+  sourceActor: InteractionActorRef | null;
+  targetActor: InteractionActorRef | null;
+  initiativeId: string | null;
+  collaborationId: string | null;
+  description: string;
+  isSeededDemoHistory: boolean;
+  isSimulated: boolean;
+}
+
+export type InteractionHistoryPage = PageResult<InteractionEvent>;
+
 export interface GroupBridge {
   leftGroup: GroupSummary;
   rightGroup: GroupSummary;
