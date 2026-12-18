@@ -245,6 +245,24 @@ export const activityEntitySchema = activityPageSchema
   })
   .strict();
 
+export const interactionEventTypeSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(80)
+  .regex(/^[a-z][a-z0-9._]*$/);
+
+export const interactionHistorySchema = activityPageSchema
+  .extend({
+    actorType: z.enum(PARTICIPANT_TYPES).optional(),
+    actorId: uuidSchema.optional(),
+    eventType: interactionEventTypeSchema.optional(),
+    initiativeId: uuidSchema.optional(),
+    collaborationId: uuidSchema.optional(),
+    seededOnly: z.boolean().optional(),
+  })
+  .strict();
+
 export const relationshipTypeSchema = z.enum(SOCIAL_RELATIONSHIP_TYPES);
 
 export type ListMembersInput = z.infer<typeof listMembersSchema>;
@@ -265,6 +283,7 @@ export type OpenTaskQueryInput = z.infer<typeof openTaskQuerySchema>;
 export type ActivityPageInput = z.infer<typeof activityPageSchema>;
 export type ActivityActorInput = z.infer<typeof activityActorSchema>;
 export type ActivityEntityInput = z.infer<typeof activityEntitySchema>;
+export type InteractionHistoryInput = z.infer<typeof interactionHistorySchema>;
 
 export function pageWindow(
   input: { limit?: number; offset?: number },

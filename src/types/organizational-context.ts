@@ -304,6 +304,30 @@ export interface ActivityRecord {
 
 export type ActivityPage = PageResult<ActivityRecord>;
 
+/**
+ * Organization-scoped interaction between humans and agents.
+ * Distinct from social relationships: an interaction is an event, not a tie.
+ */
+export interface InteractionActorRef {
+  actorType: ParticipantType;
+  actorId: string;
+}
+
+export interface InteractionEvent {
+  id: string;
+  occurredAt: string;
+  eventType: string;
+  sourceActor: InteractionActorRef | null;
+  targetActor: InteractionActorRef | null;
+  initiativeId: string | null;
+  collaborationId: string | null;
+  description: string;
+  isSeededDemoHistory: boolean;
+  isSimulated: boolean;
+}
+
+export type InteractionHistoryPage = PageResult<InteractionEvent>;
+
 export interface GroupBridge {
   leftGroup: GroupSummary;
   rightGroup: GroupSummary;

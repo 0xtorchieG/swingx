@@ -242,7 +242,8 @@ export const listOpenTasksTool = createTool({
 
 export const listRecentActivitiesTool = createTool({
   name: "list_recent_activities",
-  description: "List recent recorded organizational activity. Empty means none has been recorded.",
+  description:
+    "List recent recorded organizational activity. Seeded demo history is marked in metadata.seeded. Empty means none has been recorded.",
   inputSchema: activityPageSchema,
   execute: (input) => listRecentActivities(input),
 });

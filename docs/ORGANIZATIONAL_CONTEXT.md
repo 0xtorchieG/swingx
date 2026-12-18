@@ -52,6 +52,7 @@ Import them from `src/services/` on the server.
 | Availability | `getMemberAvailability`, `findMembersAvailable`, `findOverlappingAvailability`, `findMembersForEventRequirement` | Who can actually be scheduled. |
 | Work | `listGoals`, `getGoalDetails`, `listInitiatives`, `getInitiativeDetails`, `listTasks`, `listOpenTasks`, `listTasksForGoal`, `listTasksForInitiative` | Goals, the initiatives under them, and tasks under either. |
 | Activity | `listRecentActivities`, `listActivitiesByActor`, `listActivitiesByEntity`, `listActivitiesForPerson`, `listActivitiesForInitiative` | Recorded activity only. |
+| Interaction history | `listInteractionHistory`, `listInteractionHistoryForActor`, `listInteractionHistoryForInitiative` | Organization-scoped events with source/target actors, initiative or collaboration, and a demo-history flag. |
 | Snapshot | `getOrganizationalSnapshot` | One shared read for a broad question. |
 | Health | `getOrganizationalContextHealth` | Whether the demo club, members, groups, graph, goals, and initiatives are readable. |
 
@@ -63,7 +64,7 @@ Availability does not treat a missing row as free time. A person is available fo
 
 `listTasks({ goalId })` returns tasks whose `goal_id` is that goal. `listTasksForGoal` also includes tasks whose `initiative_id` belongs to that goal. The seed goal is active. The introductory rowing day initiative is `planned`, so it appears in initiative lists and not in `activeInitiativeCount`.
 
-The seed does not insert tasks or activities. Empty lists are the truthful result. These services do not insert activity rows.
+The seed does not insert tasks. Interaction history is synthetic demo data on `activities` (and supporting `agent_runs` / collaboration rows), marked `metadata.seeded = true`. These services do not insert activity rows. A proposal is not an assignment. Simulated reviews are flagged `metadata.simulated = true`.
 
 ## Snapshot
 
@@ -99,7 +100,8 @@ An agent does not see SQL. A later tool will call a service and return the typed
 - Who is available on Saturday morning? `findMembersAvailable({ weekday: "saturday", startTime: "09:00", endTime: "11:00" })`.
 - What is the club trying to do? `listGoals()` and `listInitiatives()`, or the snapshot.
 - What work is open? `listOpenTasks()`.
-- What just happened? `listRecentActivities()`.
+- What just happened? `listRecentActivities()` or `listInteractionHistory()`.
+- What did a person or agent contribute to the rowing day? `listInteractionHistory({ actorId, actorType, initiativeId })`.
 
 `getMemberProfile("c0000000-0000-4000-8000-000000000001")` is Helena Voss: Club President, on the board, with event-organization experience and a Saturday morning window.
 
@@ -127,7 +129,7 @@ Until that exists, every read is the demo club, server-side, scoped by the resol
 ## Limits
 
 - No vector index, embeddings, or response cache.
-- Directory, task, activity, and graph calls are paged or capped. Defaults are 50 members, 25 tasks, and 20 activities. The maximum page size is 100.
+- Directory, task, activity, and graph calls are paged or capped. Defaults are 50 members, 25 tasks, 20 activities, and 50 interaction-history events. The maximum page size is 100.
 - Availability matching loads the candidate members' windows for the requested weekday, then applies the time rules in the service. The candidate set is already limited to the club.
 - "Highly connected" reads active relationship endpoints for the club and ranks them. That is one query at the current size of 127 edges.
 - Subgraphs default to depth 1 and at most 25 nodes. Depth stops at 2.

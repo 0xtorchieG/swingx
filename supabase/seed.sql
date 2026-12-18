@@ -10,8 +10,10 @@
 --   7 groups, 89 group memberships
 --   12 organizational roles, 17 role assignments
 --   18 skills, 127 social relationships
+--   45 seeded activities, 4 agent_runs, 1 demo collaboration
 --   Agent relationship edges are not seeded. Existing relationship types are
 --   human-centric; fabricating ties would invent organizational facts.
+--   Interaction history is synthetic demo data appended after the graph rows.
 
 insert into public.organizations (id, name, description, purpose)
 values (
@@ -1090,3 +1092,1304 @@ from (
 ) as mapping(agent_id, actor_id)
 where actor.agent_id = mapping.agent_id
   and actor.id is distinct from mapping.actor_id;
+
+
+-- Ticket 10 — seeded organizational interaction history
+-- Synthetic demo history for SwingX Rowing Club. Re-running this seed upserts
+-- on stable ids and must not duplicate events. It does not create Auth users,
+-- change social relationships, assign tasks, send messages, or record live
+-- approvals. Human reviews are marked simulated. Proposed work stays proposed.
+--
+-- Expected after a clean seed:
+--   45 activities (all metadata.seeded = true)
+--   4 agent_runs, 1 completed collaboration, 4 steps, 5 artifacts, 4 proposed work items
+--   social_relationships remain 127
+--   tasks remain 0
+
+insert into public.agent_runs (
+  id,
+  organization_id,
+  agent_id,
+  tool_name,
+  attempt,
+  outcome,
+  status,
+  error_message,
+  approval_required,
+  started_at,
+  completed_at,
+  created_at
+)
+values
+  (
+    'f2000000-0000-4000-8000-000000000001',
+    'a0000000-0000-4000-8000-000000000001',
+    'e0000000-0000-4000-8000-000000000001',
+    'find_members_with_expertise',
+    '{"seeded":true,"source":"demo_seed","prompt":"Identify members with relevant expertise for the introductory rowing day.","tool_calls":[{"id":"tool-coord-overview","name":"get_organization_overview","status":"succeeded","durationMs":180,"errorMessage":null},{"id":"tool-coord-expertise","name":"find_members_with_expertise","status":"succeeded","durationMs":240,"errorMessage":null},{"id":"tool-coord-roles","name":"list_organizational_roles","status":"succeeded","durationMs":90,"errorMessage":null}]}'::jsonb,
+    '{"seeded":true,"source":"demo_seed","summary":"Named Claire Dubois, Sophie Laurent, Sofia Almeida, Kate Brennan and Jonas Berg from organizational records."}'::jsonb,
+    'succeeded',
+    null,
+    false,
+    '2026-12-08 08:54:00+00'::timestamptz,
+    '2026-12-08 09:02:00+00'::timestamptz,
+    '2026-12-08 08:54:00+00'::timestamptz
+  ),
+  (
+    'f2000000-0000-4000-8000-000000000002',
+    'a0000000-0000-4000-8000-000000000001',
+    'e0000000-0000-4000-8000-000000000002',
+    'find_members_available',
+    '{"seeded":true,"source":"demo_seed","prompt":"Turn the coordinator brief into a people-aware event plan. Do not assign work.","tool_calls":[{"id":"tool-plan-available","name":"find_members_available","status":"succeeded","durationMs":260,"errorMessage":null},{"id":"tool-plan-requirement","name":"find_members_for_event_requirement","status":"succeeded","durationMs":310,"errorMessage":null},{"id":"tool-plan-profile","name":"get_member_profile","status":"succeeded","durationMs":140,"errorMessage":null}]}'::jsonb,
+    '{"seeded":true,"source":"demo_seed","summary":"Drafted a Saturday-morning outline and proposed responsibilities without assigning them."}'::jsonb,
+    'succeeded',
+    null,
+    false,
+    '2026-12-09 09:55:00+00'::timestamptz,
+    '2026-12-09 13:30:00+00'::timestamptz,
+    '2026-12-09 09:55:00+00'::timestamptz
+  ),
+  (
+    'f2000000-0000-4000-8000-000000000003',
+    'a0000000-0000-4000-8000-000000000001',
+    'e0000000-0000-4000-8000-000000000003',
+    'search_members',
+    '{"seeded":true,"source":"demo_seed","prompt":"Draft an invitation from the Event Planner plan. Do not send it.","tool_calls":[{"id":"tool-comms-overview","name":"get_organization_overview","status":"succeeded","durationMs":150,"errorMessage":null},{"id":"tool-comms-search","name":"search_members","status":"succeeded","durationMs":120,"errorMessage":null},{"id":"tool-comms-profile","name":"get_member_profile","status":"succeeded","durationMs":110,"errorMessage":null}]}'::jsonb,
+    '{"seeded":true,"source":"demo_seed","summary":"Produced an unsent invitation draft for Luca Bianchi and Helena Voss to review."}'::jsonb,
+    'succeeded',
+    null,
+    false,
+    '2026-12-11 09:10:00+00'::timestamptz,
+    '2026-12-12 10:01:00+00'::timestamptz,
+    '2026-12-11 09:10:00+00'::timestamptz
+  ),
+  (
+    'f2000000-0000-4000-8000-000000000004',
+    'a0000000-0000-4000-8000-000000000001',
+    'e0000000-0000-4000-8000-000000000001',
+    'list_recent_activities',
+    '{"seeded":true,"source":"demo_seed","prompt":"Consolidate specialist and human contributions into one plan.","tool_calls":[{"id":"tool-synth-goals","name":"list_goals","status":"succeeded","durationMs":80,"errorMessage":null},{"id":"tool-synth-initiatives","name":"list_initiatives","status":"succeeded","durationMs":70,"errorMessage":null},{"id":"tool-synth-activity","name":"list_recent_activities","status":"succeeded","durationMs":95,"errorMessage":null}]}'::jsonb,
+    '{"seeded":true,"source":"demo_seed","summary":"Synthesized a consolidated plan. Outstanding decisions remain with humans."}'::jsonb,
+    'succeeded',
+    null,
+    false,
+    '2026-12-15 09:20:00+00'::timestamptz,
+    '2026-12-15 09:45:00+00'::timestamptz,
+    '2026-12-15 09:20:00+00'::timestamptz
+  )
+on conflict (id) do update
+set
+  organization_id = excluded.organization_id,
+  agent_id = excluded.agent_id,
+  tool_name = excluded.tool_name,
+  attempt = excluded.attempt,
+  outcome = excluded.outcome,
+  status = excluded.status,
+  error_message = excluded.error_message,
+  approval_required = excluded.approval_required,
+  started_at = excluded.started_at,
+  completed_at = excluded.completed_at;
+
+insert into public.collaborations (
+  id,
+  organization_id,
+  initiative_id,
+  workflow_id,
+  objective,
+  status,
+  participating_agent_ids,
+  current_step_key,
+  final_result,
+  error_message,
+  created_at,
+  started_at,
+  completed_at,
+  updated_at
+)
+values (
+  'f3000000-0000-4000-8000-000000000001',
+  'a0000000-0000-4000-8000-000000000001',
+  'a0000000-0000-4000-8000-000000000003',
+  'introductory-rowing-day',
+  'Demo history: organize an introductory rowing day for 20 prospective members. Seeded collaboration — not a live run.',
+  'completed',
+  ARRAY['organization-coordinator','event-planner','communications-agent']::text[],
+  null,
+  '{"artifactType":"consolidated_plan","objectiveAndContext":"The club is planning an introductory rowing day for about 20 prospective members. The Coordinator identified Claire Dubois, Sophie Laurent, Sofia Almeida, Kate Brennan and Jonas Berg as the relevant people. Humans later added calendar, safety, boat-bay, newsletter and river-stewardship notes. No date is confirmed.","eventProposal":"A Saturday-morning bankside welcome, safety briefing, short outings and café debrief, using the club boathouse. Squad boats stay with the squad unless Daniel Okonkwo agrees otherwise.","suggestedResponsibilities":[{"role":"Introductory coaching","description":"Lead first-timer outings and keep groups small.","suggestedPerson":"Claire Dubois","rationale":"Runs the introductory courses and has recorded Saturday availability.","availabilityNote":"Saturday window is recorded weekly availability, not confirmed event attendance."},{"role":"Safety briefing","description":"Deliver the cold-water and capsize briefing.","suggestedPerson":"Sofia Almeida","rationale":"Safety officer; treats cold-water briefings as non-negotiable.","availabilityNote":null},{"role":"First-aid cover","description":"Bankside first aid for the session.","suggestedPerson":"Kate Brennan","rationale":"Paramedic already linked to intro-course medical cover.","availabilityNote":"Saturday availability is recorded; attendance is not confirmed."},{"role":"Volunteer coordination","description":"Match helpers to bankside jobs so first-timers are not left standing.","suggestedPerson":"Jamie Cole","rationale":"Volunteer coordinator; already collaborates with Sophie Laurent on open days.","availabilityNote":null},{"role":"Photography","description":"Capture the day for later communications. Optional.","suggestedPerson":"Nina Petrov","rationale":"Club photographer; collaborates with Luca Bianchi on open-day optics.","availabilityNote":null}],"communicationsDraft":"Draft only — not sent.\n\nSubject: Come try rowing with SwingX\n\nWe are planning an introductory rowing day for people who have never been in a boat, or who want a gentle first session with the club. The Event Planner has sketched a Saturday-morning format with a bankside briefing, short outings, and a café debrief.\n\nDate, meeting point and kit list are still to be confirmed. This draft does not invent a booking link, a fee or a start time.\n\nIf you would like to be told when those details are real, reply to Luca Bianchi. Nothing in this message is a public send.","outstandingDecisions":["Date and tide window.","Boat allocation.","Whether a public invitation is sent, and by whom.","Whether juniors get a taster slot."],"missingInformation":["Confirmed Saturday date.","Fee policy.","Junior taster capacity, if any."],"recommendedNextSteps":["Helena Voss reviews the consolidated plan.","Marcus Chen checks the race calendar.","Jonas Berg and Daniel Okonkwo confirm boats.","Do not send the invitation draft."],"facts":["Claire Dubois runs introductory courses.","Several suggested people have recorded Saturday availability.","The invitation exists only as a draft."],"proposals":["Proposed responsibilities remain proposals.","Photography stays optional."],"assumptions":["Saturday morning remains the intended window until a human picks a date."],"specialistContributionsPreserved":{"coordinator":"Named Claire Dubois, Sophie Laurent, Sofia Almeida, Kate Brennan and Jonas Berg from organizational records, and listed coordination risks around squad boats and unconfirmed dates.","eventPlanner":"Turned the brief into a Saturday-morning format with proposed responsibilities and recorded-availability caveats.","communications":"Drafted an invitation that names no date, fee or booking link, and flagged Luca Bianchi and Helena Voss as internal reviewers."},"proposedWorkItems":[{"title":"Confirm Saturday boat allocation","description":"Ask Jonas Berg and Daniel Okonkwo which boats can be reserved without disrupting squads.","suggestedPerson":"Jonas Berg","suggestedAgent":null,"rationale":"Equipment and head-coach agreement is still missing.","dependencies":[],"status":"proposed"},{"title":"Review invitation draft","description":"Luca Bianchi could review the unsent draft if he accepts. The Communications Agent must not send it.","suggestedPerson":"Luca Bianchi","suggestedAgent":"communications-agent","rationale":"The draft is internal until a human authorizes a send.","dependencies":[],"status":"proposed"},{"title":"Decide junior taster slots","description":"Amelia Hart asked whether juniors get a short taster. That is an outstanding human decision.","suggestedPerson":"Amelia Hart","suggestedAgent":null,"rationale":"Youth programme implications are not yet decided.","dependencies":[],"status":"proposed"},{"title":"Confirm first-aid cover","description":"Kate Brennan is the suggested bankside first-aider. This remains a proposal.","suggestedPerson":"Kate Brennan","suggestedAgent":null,"rationale":"Safety cover is a precondition of any public invitation.","dependencies":["Confirm Saturday boat allocation"],"status":"proposed"}]}'::jsonb,
+  null,
+  '2026-12-08 09:00:00+00'::timestamptz,
+  '2026-12-08 09:00:00+00'::timestamptz,
+  '2026-12-16 14:00:00+00'::timestamptz,
+  '2026-12-16 14:00:00+00'::timestamptz
+)
+on conflict (id) do update
+set
+  initiative_id = excluded.initiative_id,
+  workflow_id = excluded.workflow_id,
+  objective = excluded.objective,
+  status = excluded.status,
+  participating_agent_ids = excluded.participating_agent_ids,
+  current_step_key = excluded.current_step_key,
+  final_result = excluded.final_result,
+  error_message = excluded.error_message,
+  created_at = excluded.created_at,
+  started_at = excluded.started_at,
+  completed_at = excluded.completed_at,
+  updated_at = excluded.updated_at;
+
+insert into public.collaboration_steps (
+  id,
+  collaboration_id,
+  organization_id,
+  step_key,
+  step_index,
+  title,
+  agent_definition_id,
+  agent_run_id,
+  status,
+  input,
+  response_text,
+  tool_activity,
+  error_message,
+  attempt_count,
+  started_at,
+  completed_at,
+  created_at,
+  updated_at
+)
+values
+  (
+    'f3100000-0000-4000-8000-000000000001',
+    'f3000000-0000-4000-8000-000000000001',
+    'a0000000-0000-4000-8000-000000000001',
+    'coordinator-brief',
+    0,
+    'Organization Coordinator prepares the brief',
+    'organization-coordinator',
+    'f2000000-0000-4000-8000-000000000001',
+    'completed',
+    '{"seeded":true,"source":"demo_seed"}'::jsonb,
+    '{
+  "artifactType": "organizational_brief",
+  "objective": "Help us organize an introductory rowing day for 20 prospective members.",
+  "organizationalContext": {
+    "goal": "Organize an introductory rowing day",
+    "initiative": "Introductory Rowing Day",
+    "relevantGroups": [
+      "Events & Community",
+      "Coaching Team",
+      "Equipment & Safety"
+    ],
+    "relevantRoles": [
+      "Event Organizer",
+      "Safety Officer",
+      "Communications Lead",
+      "Volunteer Coordinator"
+    ],
+    "relevantPeople": [
+      {
+        "name": "Claire Dubois",
+        "why": "Runs the introductory courses and already collaborates with the event organizers."
+      },
+      {
+        "name": "Sophie Laurent",
+        "why": "Event organizer for marquees, timetables and first-timer days."
+      },
+      {
+        "name": "Sofia Almeida",
+        "why": "Safety officer; capsize drills are treated as non-negotiable."
+      },
+      {
+        "name": "Kate Brennan",
+        "why": "Paramedic and first-aid trainer already linked to intro-course cover."
+      },
+      {
+        "name": "Jonas Berg",
+        "why": "Equipment manager; boat-bay capacity and kit need a named owner."
+      }
+    ],
+    "connections": [
+      "Claire Dubois collaborates with Sophie Laurent on introductory rowing day coaching and logistics.",
+      "Sofia Almeida collaborates with Kate Brennan on water safety and first aid cover."
+    ]
+  },
+  "coordinationRisks": [
+    "Saturday morning overlaps with masters and junior sessions if squad boats are pulled.",
+    "Safety and first-aid cover must be confirmed before any public invitation.",
+    "No date, venue booking or fee has been decided."
+  ],
+  "missingInformation": [
+    "Confirmed date and tide window.",
+    "How many club boats can be reserved without disrupting squads.",
+    "Whether a public invitation should be sent, and by whom."
+  ],
+  "facts": [
+    "The club has an active goal to organize an introductory rowing day for 20 prospective members.",
+    "The linked initiative is planned, not yet active.",
+    "Claire Dubois runs introductory courses."
+  ],
+  "recommendations": [
+    "Ask the Event Planner to staff the day from people with recorded Saturday availability and relevant expertise.",
+    "Treat every suggested responsibility as a proposal until a human accepts it."
+  ],
+  "assumptions": [
+    "A Saturday morning remains the intended window because several named people have recorded Saturday availability."
+  ],
+  "briefForEventPlanner": "Plan a people-aware introductory rowing day for about 20 first-timers. Prefer Claire Dubois for coaching, Sophie Laurent for the timetable, Sofia Almeida and Kate Brennan for safety, Jonas Berg for boats, and Jamie Cole for volunteers. Do not assign work. Flag missing date, boat capacity and invitation authority."
+}',
+    '[{"id":"tool-coord-overview","name":"get_organization_overview","status":"succeeded","durationMs":180,"errorMessage":null},{"id":"tool-coord-expertise","name":"find_members_with_expertise","status":"succeeded","durationMs":240,"errorMessage":null},{"id":"tool-coord-roles","name":"list_organizational_roles","status":"succeeded","durationMs":90,"errorMessage":null}]'::jsonb,
+    null,
+    1,
+    '2026-12-08 08:54:00+00'::timestamptz,
+    '2026-12-08 09:02:00+00'::timestamptz,
+    '2026-12-08 08:54:00+00'::timestamptz,
+    '2026-12-08 09:02:00+00'::timestamptz
+  ),
+  (
+    'f3100000-0000-4000-8000-000000000002',
+    'f3000000-0000-4000-8000-000000000001',
+    'a0000000-0000-4000-8000-000000000001',
+    'event-plan',
+    1,
+    'Event Planner drafts the event plan',
+    'event-planner',
+    'f2000000-0000-4000-8000-000000000002',
+    'completed',
+    '{"seeded":true,"source":"demo_seed"}'::jsonb,
+    '{
+  "artifactType": "event_plan",
+  "outline": {
+    "title": "Introductory Rowing Day",
+    "purpose": "Welcome about 20 prospective members to a first session on the water, with a bankside briefing and a short outing.",
+    "format": "Bankside welcome, safety briefing, two or three short outings in club boats, then a café debrief.",
+    "capacity": "About 20 prospective members plus club helpers.",
+    "suggestedTiming": "Saturday morning is the recorded availability overlap for several suggested people. This is not a confirmed booking.",
+    "suggestedVenueApproach": "Use the club boathouse and the usual stretch of water. No external venue is required on current information.",
+    "safetyConsiderations": [
+      "Capsize drill briefing before anyone goes afloat.",
+      "Named first-aid cover on the bank.",
+      "Do not pull racing boats if the head coach objects."
+    ]
+  },
+  "responsibilities": [
+    {
+      "role": "Introductory coaching",
+      "description": "Lead first-timer outings and keep groups small.",
+      "suggestedPerson": "Claire Dubois",
+      "rationale": "Runs the introductory courses and has recorded Saturday availability.",
+      "availabilityNote": "Saturday window is recorded weekly availability, not confirmed event attendance."
+    },
+    {
+      "role": "Safety briefing",
+      "description": "Deliver the cold-water and capsize briefing.",
+      "suggestedPerson": "Sofia Almeida",
+      "rationale": "Safety officer; treats cold-water briefings as non-negotiable.",
+      "availabilityNote": null
+    },
+    {
+      "role": "First-aid cover",
+      "description": "Bankside first aid for the session.",
+      "suggestedPerson": "Kate Brennan",
+      "rationale": "Paramedic already linked to intro-course medical cover.",
+      "availabilityNote": "Saturday availability is recorded; attendance is not confirmed."
+    },
+    {
+      "role": "Volunteer coordination",
+      "description": "Match helpers to bankside jobs so first-timers are not left standing.",
+      "suggestedPerson": "Jamie Cole",
+      "rationale": "Volunteer coordinator; already collaborates with Sophie Laurent on open days.",
+      "availabilityNote": null
+    },
+    {
+      "role": "Photography",
+      "description": "Capture the day for later communications. Optional.",
+      "suggestedPerson": "Nina Petrov",
+      "rationale": "Club photographer; collaborates with Luca Bianchi on open-day optics.",
+      "availabilityNote": null
+    }
+  ],
+  "missingEventInformation": [
+    "Confirmed Saturday date.",
+    "Boat allocation agreed with Jonas Berg and Daniel Okonkwo.",
+    "Whether juniors get a taster slot."
+  ],
+  "facts": [
+    "Claire Dubois, Kate Brennan and several events volunteers have recorded Saturday morning availability.",
+    "Daniel Okonkwo is head coach; squad boats are a coordination risk."
+  ],
+  "proposals": [
+    "Propose Claire Dubois for introductory coaching, not as an assignment.",
+    "Propose Sofia Almeida for the safety briefing.",
+    "Keep photography optional."
+  ],
+  "assumptions": [
+    "A Saturday morning remains feasible if squad training is not displaced."
+  ],
+  "proposedWorkItems": [
+    {
+      "title": "Confirm Saturday boat allocation",
+      "description": "Ask Jonas Berg and Daniel Okonkwo which boats can be reserved without disrupting squads.",
+      "suggestedPerson": "Jonas Berg",
+      "suggestedAgent": null,
+      "rationale": "Equipment and head-coach agreement is still missing.",
+      "dependencies": [],
+      "status": "proposed"
+    },
+    {
+      "title": "Draft safety briefing outline",
+      "description": "Sofia Almeida could outline the capsize and cold-water briefing if she accepts.",
+      "suggestedPerson": "Sofia Almeida",
+      "suggestedAgent": null,
+      "rationale": "Safety cover is a precondition of any public invitation.",
+      "dependencies": [],
+      "status": "proposed"
+    }
+  ]
+}',
+    '[{"id":"tool-plan-available","name":"find_members_available","status":"succeeded","durationMs":260,"errorMessage":null},{"id":"tool-plan-requirement","name":"find_members_for_event_requirement","status":"succeeded","durationMs":310,"errorMessage":null},{"id":"tool-plan-profile","name":"get_member_profile","status":"succeeded","durationMs":140,"errorMessage":null}]'::jsonb,
+    null,
+    1,
+    '2026-12-09 09:55:00+00'::timestamptz,
+    '2026-12-09 13:30:00+00'::timestamptz,
+    '2026-12-09 09:55:00+00'::timestamptz,
+    '2026-12-09 13:30:00+00'::timestamptz
+  ),
+  (
+    'f3100000-0000-4000-8000-000000000003',
+    'f3000000-0000-4000-8000-000000000001',
+    'a0000000-0000-4000-8000-000000000001',
+    'communications-draft',
+    2,
+    'Communications Agent drafts the invitation',
+    'communications-agent',
+    'f2000000-0000-4000-8000-000000000003',
+    'completed',
+    '{"seeded":true,"source":"demo_seed"}'::jsonb,
+    '{
+  "artifactType": "communications_draft",
+  "isDraft": true,
+  "internalReviewers": [
+    {
+      "name": "Luca Bianchi",
+      "why": "Communications lead; writes the newsletter people actually open."
+    },
+    {
+      "name": "Helena Voss",
+      "why": "Club president; board sponsorship of the introductory rowing day."
+    }
+  ],
+  "publicAudience": {
+    "description": "Prospective members and people already close to the club who might bring a first-timer.",
+    "supportedByOrganizationalInformation": true
+  },
+  "audienceRationale": "The initiative is an introductory day for prospective members. Luca Bianchi and Aisha Rahman can help keep the tone welcoming and honest about the river.",
+  "invitationDraft": "Draft only — not sent.\n\nSubject: Come try rowing with SwingX\n\nWe are planning an introductory rowing day for people who have never been in a boat, or who want a gentle first session with the club. The Event Planner has sketched a Saturday-morning format with a bankside briefing, short outings, and a café debrief.\n\nDate, meeting point and kit list are still to be confirmed. This draft does not invent a booking link, a fee or a start time.\n\nIf you would like to be told when those details are real, reply to Luca Bianchi. Nothing in this message is a public send.",
+  "missingInformation": [
+    "Confirmed date and start time.",
+    "Fee, if any.",
+    "Who is authorized to send the invitation."
+  ],
+  "inventedDetailsAvoided": [
+    "No invented date.",
+    "No invented venue address.",
+    "No invented fee or booking URL."
+  ],
+  "facts": [
+    "Luca Bianchi is communications lead.",
+    "Aisha Rahman wants the intro day to mention the water, not just the boats."
+  ],
+  "proposals": [
+    "Keep the invitation as an internal draft until Helena or Luca authorizes a send.",
+    "Mention river stewardship in one short paragraph if Aisha''s note is used."
+  ],
+  "assumptions": [
+    "The eventual public audience is prospective members rather than the whole current membership."
+  ]
+}',
+    '[{"id":"tool-comms-overview","name":"get_organization_overview","status":"succeeded","durationMs":150,"errorMessage":null},{"id":"tool-comms-search","name":"search_members","status":"succeeded","durationMs":120,"errorMessage":null},{"id":"tool-comms-profile","name":"get_member_profile","status":"succeeded","durationMs":110,"errorMessage":null}]'::jsonb,
+    null,
+    1,
+    '2026-12-11 09:10:00+00'::timestamptz,
+    '2026-12-12 10:01:00+00'::timestamptz,
+    '2026-12-11 09:10:00+00'::timestamptz,
+    '2026-12-12 10:01:00+00'::timestamptz
+  ),
+  (
+    'f3100000-0000-4000-8000-000000000004',
+    'f3000000-0000-4000-8000-000000000001',
+    'a0000000-0000-4000-8000-000000000001',
+    'coordinator-synthesis',
+    3,
+    'Organization Coordinator synthesizes the plan',
+    'organization-coordinator',
+    'f2000000-0000-4000-8000-000000000004',
+    'completed',
+    '{"seeded":true,"source":"demo_seed"}'::jsonb,
+    '{
+  "artifactType": "consolidated_plan",
+  "objectiveAndContext": "The club is planning an introductory rowing day for about 20 prospective members. The Coordinator identified Claire Dubois, Sophie Laurent, Sofia Almeida, Kate Brennan and Jonas Berg as the relevant people. Humans later added calendar, safety, boat-bay, newsletter and river-stewardship notes. No date is confirmed.",
+  "eventProposal": "A Saturday-morning bankside welcome, safety briefing, short outings and café debrief, using the club boathouse. Squad boats stay with the squad unless Daniel Okonkwo agrees otherwise.",
+  "suggestedResponsibilities": [
+    {
+      "role": "Introductory coaching",
+      "description": "Lead first-timer outings and keep groups small.",
+      "suggestedPerson": "Claire Dubois",
+      "rationale": "Runs the introductory courses and has recorded Saturday availability.",
+      "availabilityNote": "Saturday window is recorded weekly availability, not confirmed event attendance."
+    },
+    {
+      "role": "Safety briefing",
+      "description": "Deliver the cold-water and capsize briefing.",
+      "suggestedPerson": "Sofia Almeida",
+      "rationale": "Safety officer; treats cold-water briefings as non-negotiable.",
+      "availabilityNote": null
+    },
+    {
+      "role": "First-aid cover",
+      "description": "Bankside first aid for the session.",
+      "suggestedPerson": "Kate Brennan",
+      "rationale": "Paramedic already linked to intro-course medical cover.",
+      "availabilityNote": "Saturday availability is recorded; attendance is not confirmed."
+    },
+    {
+      "role": "Volunteer coordination",
+      "description": "Match helpers to bankside jobs so first-timers are not left standing.",
+      "suggestedPerson": "Jamie Cole",
+      "rationale": "Volunteer coordinator; already collaborates with Sophie Laurent on open days.",
+      "availabilityNote": null
+    },
+    {
+      "role": "Photography",
+      "description": "Capture the day for later communications. Optional.",
+      "suggestedPerson": "Nina Petrov",
+      "rationale": "Club photographer; collaborates with Luca Bianchi on open-day optics.",
+      "availabilityNote": null
+    }
+  ],
+  "communicationsDraft": "Draft only — not sent.\n\nSubject: Come try rowing with SwingX\n\nWe are planning an introductory rowing day for people who have never been in a boat, or who want a gentle first session with the club. The Event Planner has sketched a Saturday-morning format with a bankside briefing, short outings, and a café debrief.\n\nDate, meeting point and kit list are still to be confirmed. This draft does not invent a booking link, a fee or a start time.\n\nIf you would like to be told when those details are real, reply to Luca Bianchi. Nothing in this message is a public send.",
+  "outstandingDecisions": [
+    "Date and tide window.",
+    "Boat allocation.",
+    "Whether a public invitation is sent, and by whom.",
+    "Whether juniors get a taster slot."
+  ],
+  "missingInformation": [
+    "Confirmed Saturday date.",
+    "Fee policy.",
+    "Junior taster capacity, if any."
+  ],
+  "recommendedNextSteps": [
+    "Helena Voss reviews the consolidated plan.",
+    "Marcus Chen checks the race calendar.",
+    "Jonas Berg and Daniel Okonkwo confirm boats.",
+    "Do not send the invitation draft."
+  ],
+  "facts": [
+    "Claire Dubois runs introductory courses.",
+    "Several suggested people have recorded Saturday availability.",
+    "The invitation exists only as a draft."
+  ],
+  "proposals": [
+    "Proposed responsibilities remain proposals.",
+    "Photography stays optional."
+  ],
+  "assumptions": [
+    "Saturday morning remains the intended window until a human picks a date."
+  ],
+  "specialistContributionsPreserved": {
+    "coordinator": "Named Claire Dubois, Sophie Laurent, Sofia Almeida, Kate Brennan and Jonas Berg from organizational records, and listed coordination risks around squad boats and unconfirmed dates.",
+    "eventPlanner": "Turned the brief into a Saturday-morning format with proposed responsibilities and recorded-availability caveats.",
+    "communications": "Drafted an invitation that names no date, fee or booking link, and flagged Luca Bianchi and Helena Voss as internal reviewers."
+  },
+  "proposedWorkItems": [
+    {
+      "title": "Confirm Saturday boat allocation",
+      "description": "Ask Jonas Berg and Daniel Okonkwo which boats can be reserved without disrupting squads.",
+      "suggestedPerson": "Jonas Berg",
+      "suggestedAgent": null,
+      "rationale": "Equipment and head-coach agreement is still missing.",
+      "dependencies": [],
+      "status": "proposed"
+    },
+    {
+      "title": "Review invitation draft",
+      "description": "Luca Bianchi could review the unsent draft if he accepts. The Communications Agent must not send it.",
+      "suggestedPerson": "Luca Bianchi",
+      "suggestedAgent": "communications-agent",
+      "rationale": "The draft is internal until a human authorizes a send.",
+      "dependencies": [],
+      "status": "proposed"
+    },
+    {
+      "title": "Decide junior taster slots",
+      "description": "Amelia Hart asked whether juniors get a short taster. That is an outstanding human decision.",
+      "suggestedPerson": "Amelia Hart",
+      "suggestedAgent": null,
+      "rationale": "Youth programme implications are not yet decided.",
+      "dependencies": [],
+      "status": "proposed"
+    },
+    {
+      "title": "Confirm first-aid cover",
+      "description": "Kate Brennan is the suggested bankside first-aider. This remains a proposal.",
+      "suggestedPerson": "Kate Brennan",
+      "suggestedAgent": null,
+      "rationale": "Safety cover is a precondition of any public invitation.",
+      "dependencies": [
+        "Confirm Saturday boat allocation"
+      ],
+      "status": "proposed"
+    }
+  ]
+}',
+    '[{"id":"tool-synth-goals","name":"list_goals","status":"succeeded","durationMs":80,"errorMessage":null},{"id":"tool-synth-initiatives","name":"list_initiatives","status":"succeeded","durationMs":70,"errorMessage":null},{"id":"tool-synth-activity","name":"list_recent_activities","status":"succeeded","durationMs":95,"errorMessage":null}]'::jsonb,
+    null,
+    1,
+    '2026-12-15 09:20:00+00'::timestamptz,
+    '2026-12-15 09:45:00+00'::timestamptz,
+    '2026-12-15 09:20:00+00'::timestamptz,
+    '2026-12-15 09:45:00+00'::timestamptz
+  )
+on conflict (id) do update
+set
+  collaboration_id = excluded.collaboration_id,
+  organization_id = excluded.organization_id,
+  step_key = excluded.step_key,
+  step_index = excluded.step_index,
+  title = excluded.title,
+  agent_definition_id = excluded.agent_definition_id,
+  agent_run_id = excluded.agent_run_id,
+  status = excluded.status,
+  input = excluded.input,
+  response_text = excluded.response_text,
+  tool_activity = excluded.tool_activity,
+  error_message = excluded.error_message,
+  attempt_count = excluded.attempt_count,
+  started_at = excluded.started_at,
+  completed_at = excluded.completed_at,
+  updated_at = excluded.updated_at;
+
+insert into public.collaboration_artifacts (
+  id,
+  collaboration_id,
+  organization_id,
+  step_id,
+  artifact_type,
+  contributing_agent_id,
+  payload,
+  created_at,
+  updated_at
+)
+values
+  (
+    'f3200000-0000-4000-8000-000000000001',
+    'f3000000-0000-4000-8000-000000000001',
+    'a0000000-0000-4000-8000-000000000001',
+    'f3100000-0000-4000-8000-000000000001',
+    'organizational_brief',
+    'organization-coordinator',
+    '{"artifactType":"organizational_brief","objective":"Help us organize an introductory rowing day for 20 prospective members.","organizationalContext":{"goal":"Organize an introductory rowing day","initiative":"Introductory Rowing Day","relevantGroups":["Events & Community","Coaching Team","Equipment & Safety"],"relevantRoles":["Event Organizer","Safety Officer","Communications Lead","Volunteer Coordinator"],"relevantPeople":[{"name":"Claire Dubois","why":"Runs the introductory courses and already collaborates with the event organizers."},{"name":"Sophie Laurent","why":"Event organizer for marquees, timetables and first-timer days."},{"name":"Sofia Almeida","why":"Safety officer; capsize drills are treated as non-negotiable."},{"name":"Kate Brennan","why":"Paramedic and first-aid trainer already linked to intro-course cover."},{"name":"Jonas Berg","why":"Equipment manager; boat-bay capacity and kit need a named owner."}],"connections":["Claire Dubois collaborates with Sophie Laurent on introductory rowing day coaching and logistics.","Sofia Almeida collaborates with Kate Brennan on water safety and first aid cover."]},"coordinationRisks":["Saturday morning overlaps with masters and junior sessions if squad boats are pulled.","Safety and first-aid cover must be confirmed before any public invitation.","No date, venue booking or fee has been decided."],"missingInformation":["Confirmed date and tide window.","How many club boats can be reserved without disrupting squads.","Whether a public invitation should be sent, and by whom."],"facts":["The club has an active goal to organize an introductory rowing day for 20 prospective members.","The linked initiative is planned, not yet active.","Claire Dubois runs introductory courses."],"recommendations":["Ask the Event Planner to staff the day from people with recorded Saturday availability and relevant expertise.","Treat every suggested responsibility as a proposal until a human accepts it."],"assumptions":["A Saturday morning remains the intended window because several named people have recorded Saturday availability."],"briefForEventPlanner":"Plan a people-aware introductory rowing day for about 20 first-timers. Prefer Claire Dubois for coaching, Sophie Laurent for the timetable, Sofia Almeida and Kate Brennan for safety, Jonas Berg for boats, and Jamie Cole for volunteers. Do not assign work. Flag missing date, boat capacity and invitation authority."}'::jsonb,
+    '2026-12-08 09:02:00+00'::timestamptz,
+    '2026-12-08 09:02:00+00'::timestamptz
+  ),
+  (
+    'f3200000-0000-4000-8000-000000000002',
+    'f3000000-0000-4000-8000-000000000001',
+    'a0000000-0000-4000-8000-000000000001',
+    'f3100000-0000-4000-8000-000000000002',
+    'event_plan',
+    'event-planner',
+    '{"artifactType":"event_plan","outline":{"title":"Introductory Rowing Day","purpose":"Welcome about 20 prospective members to a first session on the water, with a bankside briefing and a short outing.","format":"Bankside welcome, safety briefing, two or three short outings in club boats, then a café debrief.","capacity":"About 20 prospective members plus club helpers.","suggestedTiming":"Saturday morning is the recorded availability overlap for several suggested people. This is not a confirmed booking.","suggestedVenueApproach":"Use the club boathouse and the usual stretch of water. No external venue is required on current information.","safetyConsiderations":["Capsize drill briefing before anyone goes afloat.","Named first-aid cover on the bank.","Do not pull racing boats if the head coach objects."]},"responsibilities":[{"role":"Introductory coaching","description":"Lead first-timer outings and keep groups small.","suggestedPerson":"Claire Dubois","rationale":"Runs the introductory courses and has recorded Saturday availability.","availabilityNote":"Saturday window is recorded weekly availability, not confirmed event attendance."},{"role":"Safety briefing","description":"Deliver the cold-water and capsize briefing.","suggestedPerson":"Sofia Almeida","rationale":"Safety officer; treats cold-water briefings as non-negotiable.","availabilityNote":null},{"role":"First-aid cover","description":"Bankside first aid for the session.","suggestedPerson":"Kate Brennan","rationale":"Paramedic already linked to intro-course medical cover.","availabilityNote":"Saturday availability is recorded; attendance is not confirmed."},{"role":"Volunteer coordination","description":"Match helpers to bankside jobs so first-timers are not left standing.","suggestedPerson":"Jamie Cole","rationale":"Volunteer coordinator; already collaborates with Sophie Laurent on open days.","availabilityNote":null},{"role":"Photography","description":"Capture the day for later communications. Optional.","suggestedPerson":"Nina Petrov","rationale":"Club photographer; collaborates with Luca Bianchi on open-day optics.","availabilityNote":null}],"missingEventInformation":["Confirmed Saturday date.","Boat allocation agreed with Jonas Berg and Daniel Okonkwo.","Whether juniors get a taster slot."],"facts":["Claire Dubois, Kate Brennan and several events volunteers have recorded Saturday morning availability.","Daniel Okonkwo is head coach; squad boats are a coordination risk."],"proposals":["Propose Claire Dubois for introductory coaching, not as an assignment.","Propose Sofia Almeida for the safety briefing.","Keep photography optional."],"assumptions":["A Saturday morning remains feasible if squad training is not displaced."],"proposedWorkItems":[{"title":"Confirm Saturday boat allocation","description":"Ask Jonas Berg and Daniel Okonkwo which boats can be reserved without disrupting squads.","suggestedPerson":"Jonas Berg","suggestedAgent":null,"rationale":"Equipment and head-coach agreement is still missing.","dependencies":[],"status":"proposed"},{"title":"Draft safety briefing outline","description":"Sofia Almeida could outline the capsize and cold-water briefing if she accepts.","suggestedPerson":"Sofia Almeida","suggestedAgent":null,"rationale":"Safety cover is a precondition of any public invitation.","dependencies":[],"status":"proposed"}]}'::jsonb,
+    '2026-12-09 13:30:00+00'::timestamptz,
+    '2026-12-09 13:30:00+00'::timestamptz
+  ),
+  (
+    'f3200000-0000-4000-8000-000000000003',
+    'f3000000-0000-4000-8000-000000000001',
+    'a0000000-0000-4000-8000-000000000001',
+    'f3100000-0000-4000-8000-000000000002',
+    'responsibility_proposals',
+    'event-planner',
+    '{"artifactType":"responsibility_proposals","responsibilities":[{"role":"Introductory coaching","description":"Lead first-timer outings and keep groups small.","suggestedPerson":"Claire Dubois","rationale":"Runs the introductory courses and has recorded Saturday availability.","availabilityNote":"Saturday window is recorded weekly availability, not confirmed event attendance."},{"role":"Safety briefing","description":"Deliver the cold-water and capsize briefing.","suggestedPerson":"Sofia Almeida","rationale":"Safety officer; treats cold-water briefings as non-negotiable.","availabilityNote":null},{"role":"First-aid cover","description":"Bankside first aid for the session.","suggestedPerson":"Kate Brennan","rationale":"Paramedic already linked to intro-course medical cover.","availabilityNote":"Saturday availability is recorded; attendance is not confirmed."},{"role":"Volunteer coordination","description":"Match helpers to bankside jobs so first-timers are not left standing.","suggestedPerson":"Jamie Cole","rationale":"Volunteer coordinator; already collaborates with Sophie Laurent on open days.","availabilityNote":null},{"role":"Photography","description":"Capture the day for later communications. Optional.","suggestedPerson":"Nina Petrov","rationale":"Club photographer; collaborates with Luca Bianchi on open-day optics.","availabilityNote":null}],"note":"Proposals only. Nobody has been assigned or has accepted a responsibility."}'::jsonb,
+    '2026-12-09 13:30:00+00'::timestamptz,
+    '2026-12-09 13:30:00+00'::timestamptz
+  ),
+  (
+    'f3200000-0000-4000-8000-000000000004',
+    'f3000000-0000-4000-8000-000000000001',
+    'a0000000-0000-4000-8000-000000000001',
+    'f3100000-0000-4000-8000-000000000003',
+    'communications_draft',
+    'communications-agent',
+    '{"artifactType":"communications_draft","isDraft":true,"internalReviewers":[{"name":"Luca Bianchi","why":"Communications lead; writes the newsletter people actually open."},{"name":"Helena Voss","why":"Club president; board sponsorship of the introductory rowing day."}],"publicAudience":{"description":"Prospective members and people already close to the club who might bring a first-timer.","supportedByOrganizationalInformation":true},"audienceRationale":"The initiative is an introductory day for prospective members. Luca Bianchi and Aisha Rahman can help keep the tone welcoming and honest about the river.","invitationDraft":"Draft only — not sent.\n\nSubject: Come try rowing with SwingX\n\nWe are planning an introductory rowing day for people who have never been in a boat, or who want a gentle first session with the club. The Event Planner has sketched a Saturday-morning format with a bankside briefing, short outings, and a café debrief.\n\nDate, meeting point and kit list are still to be confirmed. This draft does not invent a booking link, a fee or a start time.\n\nIf you would like to be told when those details are real, reply to Luca Bianchi. Nothing in this message is a public send.","missingInformation":["Confirmed date and start time.","Fee, if any.","Who is authorized to send the invitation."],"inventedDetailsAvoided":["No invented date.","No invented venue address.","No invented fee or booking URL."],"facts":["Luca Bianchi is communications lead.","Aisha Rahman wants the intro day to mention the water, not just the boats."],"proposals":["Keep the invitation as an internal draft until Helena or Luca authorizes a send.","Mention river stewardship in one short paragraph if Aisha''s note is used."],"assumptions":["The eventual public audience is prospective members rather than the whole current membership."]}'::jsonb,
+    '2026-12-12 10:01:00+00'::timestamptz,
+    '2026-12-12 10:01:00+00'::timestamptz
+  ),
+  (
+    'f3200000-0000-4000-8000-000000000005',
+    'f3000000-0000-4000-8000-000000000001',
+    'a0000000-0000-4000-8000-000000000001',
+    'f3100000-0000-4000-8000-000000000004',
+    'consolidated_plan',
+    'organization-coordinator',
+    '{"artifactType":"consolidated_plan","objectiveAndContext":"The club is planning an introductory rowing day for about 20 prospective members. The Coordinator identified Claire Dubois, Sophie Laurent, Sofia Almeida, Kate Brennan and Jonas Berg as the relevant people. Humans later added calendar, safety, boat-bay, newsletter and river-stewardship notes. No date is confirmed.","eventProposal":"A Saturday-morning bankside welcome, safety briefing, short outings and café debrief, using the club boathouse. Squad boats stay with the squad unless Daniel Okonkwo agrees otherwise.","suggestedResponsibilities":[{"role":"Introductory coaching","description":"Lead first-timer outings and keep groups small.","suggestedPerson":"Claire Dubois","rationale":"Runs the introductory courses and has recorded Saturday availability.","availabilityNote":"Saturday window is recorded weekly availability, not confirmed event attendance."},{"role":"Safety briefing","description":"Deliver the cold-water and capsize briefing.","suggestedPerson":"Sofia Almeida","rationale":"Safety officer; treats cold-water briefings as non-negotiable.","availabilityNote":null},{"role":"First-aid cover","description":"Bankside first aid for the session.","suggestedPerson":"Kate Brennan","rationale":"Paramedic already linked to intro-course medical cover.","availabilityNote":"Saturday availability is recorded; attendance is not confirmed."},{"role":"Volunteer coordination","description":"Match helpers to bankside jobs so first-timers are not left standing.","suggestedPerson":"Jamie Cole","rationale":"Volunteer coordinator; already collaborates with Sophie Laurent on open days.","availabilityNote":null},{"role":"Photography","description":"Capture the day for later communications. Optional.","suggestedPerson":"Nina Petrov","rationale":"Club photographer; collaborates with Luca Bianchi on open-day optics.","availabilityNote":null}],"communicationsDraft":"Draft only — not sent.\n\nSubject: Come try rowing with SwingX\n\nWe are planning an introductory rowing day for people who have never been in a boat, or who want a gentle first session with the club. The Event Planner has sketched a Saturday-morning format with a bankside briefing, short outings, and a café debrief.\n\nDate, meeting point and kit list are still to be confirmed. This draft does not invent a booking link, a fee or a start time.\n\nIf you would like to be told when those details are real, reply to Luca Bianchi. Nothing in this message is a public send.","outstandingDecisions":["Date and tide window.","Boat allocation.","Whether a public invitation is sent, and by whom.","Whether juniors get a taster slot."],"missingInformation":["Confirmed Saturday date.","Fee policy.","Junior taster capacity, if any."],"recommendedNextSteps":["Helena Voss reviews the consolidated plan.","Marcus Chen checks the race calendar.","Jonas Berg and Daniel Okonkwo confirm boats.","Do not send the invitation draft."],"facts":["Claire Dubois runs introductory courses.","Several suggested people have recorded Saturday availability.","The invitation exists only as a draft."],"proposals":["Proposed responsibilities remain proposals.","Photography stays optional."],"assumptions":["Saturday morning remains the intended window until a human picks a date."],"specialistContributionsPreserved":{"coordinator":"Named Claire Dubois, Sophie Laurent, Sofia Almeida, Kate Brennan and Jonas Berg from organizational records, and listed coordination risks around squad boats and unconfirmed dates.","eventPlanner":"Turned the brief into a Saturday-morning format with proposed responsibilities and recorded-availability caveats.","communications":"Drafted an invitation that names no date, fee or booking link, and flagged Luca Bianchi and Helena Voss as internal reviewers."},"proposedWorkItems":[{"title":"Confirm Saturday boat allocation","description":"Ask Jonas Berg and Daniel Okonkwo which boats can be reserved without disrupting squads.","suggestedPerson":"Jonas Berg","suggestedAgent":null,"rationale":"Equipment and head-coach agreement is still missing.","dependencies":[],"status":"proposed"},{"title":"Review invitation draft","description":"Luca Bianchi could review the unsent draft if he accepts. The Communications Agent must not send it.","suggestedPerson":"Luca Bianchi","suggestedAgent":"communications-agent","rationale":"The draft is internal until a human authorizes a send.","dependencies":[],"status":"proposed"},{"title":"Decide junior taster slots","description":"Amelia Hart asked whether juniors get a short taster. That is an outstanding human decision.","suggestedPerson":"Amelia Hart","suggestedAgent":null,"rationale":"Youth programme implications are not yet decided.","dependencies":[],"status":"proposed"},{"title":"Confirm first-aid cover","description":"Kate Brennan is the suggested bankside first-aider. This remains a proposal.","suggestedPerson":"Kate Brennan","suggestedAgent":null,"rationale":"Safety cover is a precondition of any public invitation.","dependencies":["Confirm Saturday boat allocation"],"status":"proposed"}]}'::jsonb,
+    '2026-12-15 09:45:00+00'::timestamptz,
+    '2026-12-15 09:45:00+00'::timestamptz
+  )
+on conflict (id) do update
+set
+  collaboration_id = excluded.collaboration_id,
+  organization_id = excluded.organization_id,
+  step_id = excluded.step_id,
+  artifact_type = excluded.artifact_type,
+  contributing_agent_id = excluded.contributing_agent_id,
+  payload = excluded.payload,
+  updated_at = excluded.updated_at;
+
+insert into public.collaboration_work_items (
+  id,
+  collaboration_id,
+  organization_id,
+  step_id,
+  title,
+  description,
+  suggested_person_name,
+  suggested_agent_definition_id,
+  rationale,
+  dependencies,
+  status,
+  created_at
+)
+values
+  (
+    'f3300000-0000-4000-8000-000000000001',
+    'f3000000-0000-4000-8000-000000000001',
+    'a0000000-0000-4000-8000-000000000001',
+    'f3100000-0000-4000-8000-000000000004',
+    'Confirm Saturday boat allocation',
+    'Ask Jonas Berg and Daniel Okonkwo which boats can be reserved without disrupting squads.',
+    'Jonas Berg',
+    null,
+    'Equipment and head-coach agreement is still missing.',
+    ARRAY[]::text[],
+    'proposed',
+    '2026-12-15 09:45:00+00'::timestamptz
+  ),
+  (
+    'f3300000-0000-4000-8000-000000000002',
+    'f3000000-0000-4000-8000-000000000001',
+    'a0000000-0000-4000-8000-000000000001',
+    'f3100000-0000-4000-8000-000000000004',
+    'Review invitation draft',
+    'Luca Bianchi could review the unsent draft if he accepts. The Communications Agent must not send it.',
+    'Luca Bianchi',
+    'communications-agent',
+    'The draft is internal until a human authorizes a send.',
+    ARRAY[]::text[],
+    'proposed',
+    '2026-12-15 09:45:00+00'::timestamptz
+  ),
+  (
+    'f3300000-0000-4000-8000-000000000003',
+    'f3000000-0000-4000-8000-000000000001',
+    'a0000000-0000-4000-8000-000000000001',
+    'f3100000-0000-4000-8000-000000000004',
+    'Decide junior taster slots',
+    'Amelia Hart asked whether juniors get a short taster. That is an outstanding human decision.',
+    'Amelia Hart',
+    null,
+    'Youth programme implications are not yet decided.',
+    ARRAY[]::text[],
+    'proposed',
+    '2026-12-15 09:45:00+00'::timestamptz
+  ),
+  (
+    'f3300000-0000-4000-8000-000000000004',
+    'f3000000-0000-4000-8000-000000000001',
+    'a0000000-0000-4000-8000-000000000001',
+    'f3100000-0000-4000-8000-000000000004',
+    'Confirm first-aid cover',
+    'Kate Brennan is the suggested bankside first-aider. This remains a proposal.',
+    'Kate Brennan',
+    null,
+    'Safety cover is a precondition of any public invitation.',
+    ARRAY['Confirm Saturday boat allocation']::text[],
+    'proposed',
+    '2026-12-15 09:45:00+00'::timestamptz
+  )
+on conflict (id) do update
+set
+  collaboration_id = excluded.collaboration_id,
+  organization_id = excluded.organization_id,
+  step_id = excluded.step_id,
+  title = excluded.title,
+  description = excluded.description,
+  suggested_person_name = excluded.suggested_person_name,
+  suggested_agent_definition_id = excluded.suggested_agent_definition_id,
+  rationale = excluded.rationale,
+  dependencies = excluded.dependencies,
+  status = excluded.status;
+
+insert into public.activities (
+  id,
+  organization_id,
+  actor_type,
+  actor_id,
+  activity_type,
+  summary,
+  entity_type,
+  entity_id,
+  metadata,
+  created_at
+)
+values
+  (
+    'f0000000-0000-4000-8000-000000000001',
+    'a0000000-0000-4000-8000-000000000001',
+    'human',
+    'c0000000-0000-4000-8000-000000000001',
+    'initiative.opened',
+    'Helena Voss opened planning for the Introductory Rowing Day and asked the club to treat it as a shared goal, not a side project.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001"}'::jsonb,
+    '2026-12-02 09:15:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000002',
+    'a0000000-0000-4000-8000-000000000001',
+    'human',
+    'c0000000-0000-4000-8000-000000000001',
+    'human.requested',
+    'Helena Voss asked the Organization Coordinator to find members with relevant expertise for the introductory rowing day.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"agent","targetActorId":"e0000000-0000-4000-8000-000000000001"}'::jsonb,
+    '2026-12-02 09:22:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000003',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000001',
+    'expertise.identified',
+    'Organization Coordinator identified Claire Dubois as the member who already runs introductory courses.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"human","targetActorId":"c0000000-0000-4000-8000-000000000014"}'::jsonb,
+    '2026-12-02 10:05:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000004',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000001',
+    'expertise.identified',
+    'Organization Coordinator identified Sophie Laurent as the event organizer for first-timer days and timetables.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"human","targetActorId":"c0000000-0000-4000-8000-000000000043"}'::jsonb,
+    '2026-12-02 10:08:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000005',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000001',
+    'expertise.identified',
+    'Organization Coordinator identified Sofia Almeida as safety officer for the capsize and cold-water briefing.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"human","targetActorId":"c0000000-0000-4000-8000-000000000005"}'::jsonb,
+    '2026-12-02 10:11:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000006',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000001',
+    'expertise.identified',
+    'Organization Coordinator identified Kate Brennan as the paramedic already linked to intro-course first-aid cover.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"human","targetActorId":"c0000000-0000-4000-8000-000000000049"}'::jsonb,
+    '2026-12-02 10:14:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000007',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000001',
+    'expertise.identified',
+    'Organization Coordinator identified Jonas Berg as equipment manager for boat-bay capacity and kit.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"human","targetActorId":"c0000000-0000-4000-8000-000000000006"}'::jsonb,
+    '2026-12-02 10:18:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000008',
+    'a0000000-0000-4000-8000-000000000001',
+    'human',
+    'c0000000-0000-4000-8000-000000000002',
+    'contribution.added',
+    'Marcus Chen contributed race-calendar constraints: avoid the weekend of the next hosted head if the intro day is to stay welcoming.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"agent","targetActorId":"e0000000-0000-4000-8000-000000000001"}'::jsonb,
+    '2026-12-02 14:30:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000009',
+    'a0000000-0000-4000-8000-000000000001',
+    'human',
+    'c0000000-0000-4000-8000-000000000005',
+    'contribution.added',
+    'Sofia Almeida contributed a safety requirement: nobody goes afloat until a capsize briefing has been given.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"agent","targetActorId":"e0000000-0000-4000-8000-000000000001"}'::jsonb,
+    '2026-12-03 08:10:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000010',
+    'a0000000-0000-4000-8000-000000000001',
+    'human',
+    'c0000000-0000-4000-8000-000000000001',
+    'collaboration.started',
+    'Helena Voss started a shared introductory-rowing-day collaboration so the Coordinator, Event Planner and Communications Agent could work from one objective.',
+    'collaboration',
+    'f3000000-0000-4000-8000-000000000001',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"agent","targetActorId":"e0000000-0000-4000-8000-000000000001","entity":"collaboration"}'::jsonb,
+    '2026-12-08 09:00:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000011',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000001',
+    'collaboration.step_completed',
+    'Organization Coordinator completed the organizational brief for the Event Planner.',
+    'collaboration',
+    'f3000000-0000-4000-8000-000000000001',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","agentRunId":"f2000000-0000-4000-8000-000000000001","entity":"collaboration"}'::jsonb,
+    '2026-12-08 09:02:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000012',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000001',
+    'artifact.produced',
+    'Organization Coordinator handed the organizational brief to the Event Planner, naming Claire Dubois as the relevant intro-course expert.',
+    'collaboration',
+    'f3000000-0000-4000-8000-000000000001',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"agent","targetActorId":"e0000000-0000-4000-8000-000000000002","agentRunId":"f2000000-0000-4000-8000-000000000001","entity":"collaboration"}'::jsonb,
+    '2026-12-08 09:03:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000013',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000002',
+    'availability.researched',
+    'Event Planner researched recorded Saturday-morning availability for the introductory rowing day. Weekly windows are not confirmed attendance.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","agentRunId":"f2000000-0000-4000-8000-000000000002"}'::jsonb,
+    '2026-12-09 10:00:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000014',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000002',
+    'availability.researched',
+    'Event Planner found a recorded Saturday window for Claire Dubois. That is not a confirmed yes.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"human","targetActorId":"c0000000-0000-4000-8000-000000000014","agentRunId":"f2000000-0000-4000-8000-000000000002"}'::jsonb,
+    '2026-12-09 10:06:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000015',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000002',
+    'availability.researched',
+    'Event Planner found a recorded Saturday window for Kate Brennan. First-aid cover is still a proposal.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"human","targetActorId":"c0000000-0000-4000-8000-000000000049","agentRunId":"f2000000-0000-4000-8000-000000000002"}'::jsonb,
+    '2026-12-09 10:09:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000016',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000002',
+    'availability.researched',
+    'Event Planner checked recorded availability for Jamie Cole before proposing volunteer coordination.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"human","targetActorId":"c0000000-0000-4000-8000-000000000044","agentRunId":"f2000000-0000-4000-8000-000000000002"}'::jsonb,
+    '2026-12-09 10:12:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000017',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000002',
+    'availability.researched',
+    'Event Planner checked recorded availability for Sophie Laurent before proposing timetable ownership.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"human","targetActorId":"c0000000-0000-4000-8000-000000000043","agentRunId":"f2000000-0000-4000-8000-000000000002"}'::jsonb,
+    '2026-12-09 10:15:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000018',
+    'a0000000-0000-4000-8000-000000000001',
+    'human',
+    'c0000000-0000-4000-8000-000000000014',
+    'contribution.added',
+    'Claire Dubois contributed intro-course notes: keep first outings short, spare hats on the bank, and never launch more novices than coaches.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"agent","targetActorId":"e0000000-0000-4000-8000-000000000002"}'::jsonb,
+    '2026-12-09 11:20:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000019',
+    'a0000000-0000-4000-8000-000000000001',
+    'human',
+    'c0000000-0000-4000-8000-000000000006',
+    'contribution.added',
+    'Jonas Berg contributed boat-bay capacity: two recreational eights and a pair can be spared if racing boats stay with the squad.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"agent","targetActorId":"e0000000-0000-4000-8000-000000000002"}'::jsonb,
+    '2026-12-09 11:45:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000020',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000002',
+    'responsibility.proposed',
+    'Event Planner proposed the safety briefing to Sofia Almeida. This is a proposal, not an assignment.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"human","targetActorId":"c0000000-0000-4000-8000-000000000005","agentRunId":"f2000000-0000-4000-8000-000000000002"}'::jsonb,
+    '2026-12-09 13:10:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000021',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000002',
+    'responsibility.proposed',
+    'Event Planner proposed introductory coaching to Claire Dubois. She has not accepted an assignment.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"human","targetActorId":"c0000000-0000-4000-8000-000000000014","agentRunId":"f2000000-0000-4000-8000-000000000002"}'::jsonb,
+    '2026-12-09 13:12:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000022',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000002',
+    'responsibility.proposed',
+    'Event Planner proposed volunteer coordination to Jamie Cole. No helpers have been assigned.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"human","targetActorId":"c0000000-0000-4000-8000-000000000044","agentRunId":"f2000000-0000-4000-8000-000000000002"}'::jsonb,
+    '2026-12-09 13:14:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000023',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000002',
+    'responsibility.proposed',
+    'Event Planner proposed optional photography to Nina Petrov. The proposal is not an accepted job.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"human","targetActorId":"c0000000-0000-4000-8000-000000000045","agentRunId":"f2000000-0000-4000-8000-000000000002"}'::jsonb,
+    '2026-12-09 13:16:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000024',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000002',
+    'collaboration.step_completed',
+    'Event Planner completed the event plan and handed it to the Communications Agent.',
+    'collaboration',
+    'f3000000-0000-4000-8000-000000000001',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"agent","targetActorId":"e0000000-0000-4000-8000-000000000003","agentRunId":"f2000000-0000-4000-8000-000000000002","entity":"collaboration"}'::jsonb,
+    '2026-12-09 13:30:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000025',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000002',
+    'artifact.produced',
+    'Event Planner produced the event plan and responsibility proposals for the Communications Agent to build on.',
+    'collaboration',
+    'f3000000-0000-4000-8000-000000000001',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"agent","targetActorId":"e0000000-0000-4000-8000-000000000003","agentRunId":"f2000000-0000-4000-8000-000000000002","entity":"collaboration"}'::jsonb,
+    '2026-12-09 13:31:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000026',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000002',
+    'work_item.proposed',
+    'Event Planner proposed a work item to confirm Saturday boat allocation with Jonas Berg. Status remains proposed.',
+    'collaboration',
+    'f3000000-0000-4000-8000-000000000001',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"human","targetActorId":"c0000000-0000-4000-8000-000000000006","agentRunId":"f2000000-0000-4000-8000-000000000002","entity":"collaboration"}'::jsonb,
+    '2026-12-09 13:32:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000027',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000003',
+    'communications.drafted',
+    'Communications Agent started from the Event Planner''s Saturday-morning outline rather than inventing a new format.',
+    'collaboration',
+    'f3000000-0000-4000-8000-000000000001',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"agent","targetActorId":"e0000000-0000-4000-8000-000000000002","agentRunId":"f2000000-0000-4000-8000-000000000003","entity":"collaboration"}'::jsonb,
+    '2026-12-11 09:15:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000028',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000003',
+    'expertise.identified',
+    'Communications Agent identified Luca Bianchi as the internal reviewer for any invitation draft.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"human","targetActorId":"c0000000-0000-4000-8000-000000000008","agentRunId":"f2000000-0000-4000-8000-000000000003"}'::jsonb,
+    '2026-12-11 09:20:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000029',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000003',
+    'expertise.identified',
+    'Communications Agent identified Aisha Rahman for a river-stewardship line in the draft, if humans want it.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"human","targetActorId":"c0000000-0000-4000-8000-000000000047","agentRunId":"f2000000-0000-4000-8000-000000000003"}'::jsonb,
+    '2026-12-11 09:22:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000030',
+    'a0000000-0000-4000-8000-000000000001',
+    'human',
+    'c0000000-0000-4000-8000-000000000008',
+    'contribution.added',
+    'Luca Bianchi contributed newsletter timing: hold the invitation until a date exists; do not tease an unconfirmed Saturday.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"agent","targetActorId":"e0000000-0000-4000-8000-000000000003"}'::jsonb,
+    '2026-12-11 15:40:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000031',
+    'a0000000-0000-4000-8000-000000000001',
+    'human',
+    'c0000000-0000-4000-8000-000000000047',
+    'contribution.added',
+    'Aisha Rahman contributed copy notes: mention the river and a clean landing, not only the boats.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"agent","targetActorId":"e0000000-0000-4000-8000-000000000003"}'::jsonb,
+    '2026-12-11 16:05:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000032',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000003',
+    'communications.drafted',
+    'Communications Agent drafted an invitation for Luca Bianchi to review. The draft was not sent.',
+    'collaboration',
+    'f3000000-0000-4000-8000-000000000001',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"human","targetActorId":"c0000000-0000-4000-8000-000000000008","agentRunId":"f2000000-0000-4000-8000-000000000003","entity":"collaboration"}'::jsonb,
+    '2026-12-12 10:00:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000033',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000003',
+    'collaboration.step_completed',
+    'Communications Agent completed the draft step and returned the unsent invitation to the Organization Coordinator.',
+    'collaboration',
+    'f3000000-0000-4000-8000-000000000001',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"agent","targetActorId":"e0000000-0000-4000-8000-000000000001","agentRunId":"f2000000-0000-4000-8000-000000000003","entity":"collaboration"}'::jsonb,
+    '2026-12-12 10:01:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000034',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000001',
+    'coordination.consolidated',
+    'Organization Coordinator consolidated contributions from the Event Planner, Communications Agent, Claire Dubois, Jonas Berg, Luca Bianchi and Aisha Rahman.',
+    'collaboration',
+    'f3000000-0000-4000-8000-000000000001',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","agentRunId":"f2000000-0000-4000-8000-000000000004","entity":"collaboration"}'::jsonb,
+    '2026-12-15 09:30:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000035',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000001',
+    'collaboration.step_completed',
+    'Organization Coordinator synthesized one consolidated plan without assigning work or sending the invitation.',
+    'collaboration',
+    'f3000000-0000-4000-8000-000000000001',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","agentRunId":"f2000000-0000-4000-8000-000000000004","entity":"collaboration"}'::jsonb,
+    '2026-12-15 09:45:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000036',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000001',
+    'artifact.produced',
+    'Organization Coordinator produced the consolidated plan for Helena Voss to review.',
+    'collaboration',
+    'f3000000-0000-4000-8000-000000000001',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"human","targetActorId":"c0000000-0000-4000-8000-000000000001","agentRunId":"f2000000-0000-4000-8000-000000000004","entity":"collaboration"}'::jsonb,
+    '2026-12-15 09:46:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000037',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000001',
+    'work_item.proposed',
+    'Organization Coordinator proposed that Helena Voss review the plan and that outstanding decisions stay with humans.',
+    'collaboration',
+    'f3000000-0000-4000-8000-000000000001',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"human","targetActorId":"c0000000-0000-4000-8000-000000000001","agentRunId":"f2000000-0000-4000-8000-000000000004","entity":"collaboration"}'::jsonb,
+    '2026-12-15 09:50:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000038',
+    'a0000000-0000-4000-8000-000000000001',
+    'human',
+    'c0000000-0000-4000-8000-000000000001',
+    'proposal.reviewed',
+    'Helena Voss reviewed the consolidated introductory-rowing-day proposal (simulated demo history). This is not a live approval.',
+    'collaboration',
+    'f3000000-0000-4000-8000-000000000001',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","simulated":true,"targetActorType":"agent","targetActorId":"e0000000-0000-4000-8000-000000000001","entity":"collaboration"}'::jsonb,
+    '2026-12-16 08:40:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000039',
+    'a0000000-0000-4000-8000-000000000001',
+    'human',
+    'c0000000-0000-4000-8000-000000000002',
+    'proposal.reviewed',
+    'Marcus Chen reviewed the calendar fit of the proposed Saturday window (simulated demo history). No date was locked.',
+    'collaboration',
+    'f3000000-0000-4000-8000-000000000001',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","simulated":true,"targetActorType":"agent","targetActorId":"e0000000-0000-4000-8000-000000000002","entity":"collaboration"}'::jsonb,
+    '2026-12-16 09:10:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000040',
+    'a0000000-0000-4000-8000-000000000001',
+    'human',
+    'c0000000-0000-4000-8000-000000000003',
+    'contribution.added',
+    'Priya Raman contributed a budget note: keep the intro day inside the existing events envelope. This is not a spend approval.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"agent","targetActorId":"e0000000-0000-4000-8000-000000000001"}'::jsonb,
+    '2026-12-16 10:00:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000041',
+    'a0000000-0000-4000-8000-000000000001',
+    'human',
+    'c0000000-0000-4000-8000-000000000004',
+    'contribution.added',
+    'Owen Gallagher contributed the waiver process: every first-timer still needs the standard club waiver before going afloat.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001"}'::jsonb,
+    '2026-12-16 10:25:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000042',
+    'a0000000-0000-4000-8000-000000000001',
+    'human',
+    'c0000000-0000-4000-8000-000000000007',
+    'human.requested',
+    'Amelia Hart asked the Organization Coordinator whether juniors should get a short taster slot on the intro day.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"agent","targetActorId":"e0000000-0000-4000-8000-000000000001"}'::jsonb,
+    '2026-12-16 11:00:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000043',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000001',
+    'agent.responded',
+    'Organization Coordinator recorded Amelia Hart''s junior-taster question as an outstanding human decision, not as a yes.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"human","targetActorId":"c0000000-0000-4000-8000-000000000007"}'::jsonb,
+    '2026-12-16 11:08:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000044',
+    'a0000000-0000-4000-8000-000000000001',
+    'human',
+    'c0000000-0000-4000-8000-000000000009',
+    'contribution.added',
+    'Daniel Okonkwo contributed a coaching constraint: squad boats stay with the squad unless he agrees otherwise.',
+    'initiative',
+    'a0000000-0000-4000-8000-000000000003',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","targetActorType":"agent","targetActorId":"e0000000-0000-4000-8000-000000000002"}'::jsonb,
+    '2026-12-16 11:40:00+00'::timestamptz
+  ),
+  (
+    'f0000000-0000-4000-8000-000000000045',
+    'a0000000-0000-4000-8000-000000000001',
+    'agent',
+    'e0000000-0000-4000-8000-000000000001',
+    'collaboration.completed',
+    'Organization Coordinator marked the demo planning collaboration complete. Outstanding decisions remain with humans; nothing was sent or assigned.',
+    'collaboration',
+    'f3000000-0000-4000-8000-000000000001',
+    '{"seeded":true,"source":"demo_seed","initiativeId":"a0000000-0000-4000-8000-000000000003","collaborationId":"f3000000-0000-4000-8000-000000000001","entity":"collaboration"}'::jsonb,
+    '2026-12-16 14:00:00+00'::timestamptz
+  )
+on conflict (id) do update
+set
+  actor_type = excluded.actor_type,
+  actor_id = excluded.actor_id,
+  activity_type = excluded.activity_type,
+  summary = excluded.summary,
+  entity_type = excluded.entity_type,
+  entity_id = excluded.entity_id,
+  metadata = excluded.metadata,
+  created_at = excluded.created_at;

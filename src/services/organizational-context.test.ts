@@ -24,15 +24,23 @@ import {
 import { summarizeContextHealth } from "./health";
 import {
   availabilityQuerySchema,
+  interactionHistorySchema,
   listMembersSchema,
   pageWindow,
   searchMembersSchema,
   taskQuerySchema,
 } from "./inputs";
+import {
+  INTERACTION_EVENT_TYPES,
+  isSeededDemoMetadata,
+  isSimulatedMetadata,
+  toInteractionEvent,
+} from "./interaction-history-model";
 import { layoutSocialGraph } from "@/lib/graph-layout";
 import {
   getOrganizationSocialGraph,
   getOrganizationalSnapshot,
+  listInteractionHistory,
   listMemberProfiles,
   listOrganizationMembers,
   listTasks,
@@ -100,8 +108,9 @@ describe("organization context", () => {
       Expect<HasOrganizationId<typeof getOrganizationalSnapshot>>,
       Expect<HasOrganizationId<typeof getOrganizationSocialGraph>>,
       Expect<HasOrganizationId<typeof listMemberProfiles>>,
-    ] = [false, false, false, false, false];
-    assert.deepEqual(checks, [false, false, false, false, false]);
+      Expect<HasOrganizationId<typeof listInteractionHistory>>,
+    ] = [false, false, false, false, false, false];
+    assert.deepEqual(checks, [false, false, false, false, false, false]);
     assert.equal(
       listMembersSchema.safeParse({ organizationId: DEMO_ID, limit: 10 }).success,
       false,
@@ -121,6 +130,18 @@ describe("organization context", () => {
         organizationId: DEMO_ID,
       }).success,
       false,
+    );
+    assert.equal(
+      interactionHistorySchema.safeParse({ organizationId: DEMO_ID }).success,
+      false,
+    );
+    assert.equal(
+      interactionHistorySchema.safeParse({
+        eventType: "responsibility.proposed",
+        actorType: "agent",
+        seededOnly: true,
+      }).success,
+      true,
     );
     assert.throws(
       () => pageWindow({ limit: 0 }, 50),
@@ -342,5 +363,76 @@ describe("context health summary", () => {
       summarizeContextHealth(true, [{ name: "members", ok: false, detail: "0 members" }]),
       "degraded",
     );
+  });
+});
+
+describe("interaction history mapping", () => {
+  it("maps a seeded agent-to-human proposal without treating it as an assignment", () => {
+    const event = toInteractionEvent({
+      id: "f0000000-0000-4000-8000-000000000021",
+      actorType: "agent",
+      actorId: "e0000000-0000-4000-8000-000000000002",
+      activityType: "responsibility.proposed",
+      summary:
+        "Event Planner proposed introductory coaching to Claire Dubois. She has not accepted an assignment.",
+      entityType: "initiative",
+      entityId: "a0000000-0000-4000-8000-000000000003",
+      metadata: {
+        seeded: true,
+        source: "demo_seed",
+        targetActorType: "human",
+        targetActorId: "c0000000-0000-4000-8000-000000000014",
+        initiativeId: "a0000000-0000-4000-8000-000000000003",
+        collaborationId: "f3000000-0000-4000-8000-000000000001",
+      },
+      createdAt: "2026-12-09T13:12:00.000Z",
+    });
+
+    assert.equal(event.eventType, "responsibility.proposed");
+    assert.deepEqual(event.sourceActor, {
+      actorType: "agent",
+      actorId: "e0000000-0000-4000-8000-000000000002",
+    });
+    assert.deepEqual(event.targetActor, {
+      actorType: "human",
+      actorId: "c0000000-0000-4000-8000-000000000014",
+    });
+    assert.equal(event.initiativeId, "a0000000-0000-4000-8000-000000000003");
+    assert.equal(event.collaborationId, "f3000000-0000-4000-8000-000000000001");
+    assert.equal(event.isSeededDemoHistory, true);
+    assert.equal(event.isSimulated, false);
+    assert.equal(INTERACTION_EVENT_TYPES.includes("responsibility.proposed"), true);
+  });
+
+  it("marks simulated human reviews and seeded metadata explicitly", () => {
+    assert.equal(isSeededDemoMetadata({ seeded: true, source: "demo_seed" }), true);
+    assert.equal(isSeededDemoMetadata({}), false);
+    assert.equal(isSimulatedMetadata({ simulated: true }), true);
+
+    const event = toInteractionEvent({
+      id: "f0000000-0000-4000-8000-000000000038",
+      actorType: "human",
+      actorId: "c0000000-0000-4000-8000-000000000001",
+      activityType: "proposal.reviewed",
+      summary:
+        "Helena Voss reviewed the consolidated introductory-rowing-day proposal (simulated demo history).",
+      entityType: "collaboration",
+      entityId: "f3000000-0000-4000-8000-000000000001",
+      metadata: {
+        seeded: true,
+        source: "demo_seed",
+        simulated: true,
+        targetActorType: "agent",
+        targetActorId: "e0000000-0000-4000-8000-000000000001",
+        initiativeId: "a0000000-0000-4000-8000-000000000003",
+        collaborationId: "f3000000-0000-4000-8000-000000000001",
+      },
+      createdAt: "2026-12-16T08:40:00.000Z",
+    });
+
+    assert.equal(event.isSimulated, true);
+    assert.equal(event.isSeededDemoHistory, true);
+    assert.equal(event.initiativeId, "a0000000-0000-4000-8000-000000000003");
+    assert.equal(event.collaborationId, "f3000000-0000-4000-8000-000000000001");
   });
 });

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { isSeededDemoMetadata, isSimulatedMetadata } from "@/services/interaction-history-model";
 import type { AgentParticipant, OrganizationalSnapshot } from "@/types/organizational-context";
 
 export function OverviewView({
@@ -181,8 +182,20 @@ export function OverviewView({
               {snapshot.recentActivities.slice(0, 8).map((activity) => (
                 <li key={activity.id}>
                   <p className="text-sm text-foam">{activity.summary}</p>
-                  <p className="mt-1 text-xs text-muted">
-                    {activity.activityType} · {formatStamp(activity.createdAt)}
+                  <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+                    <span>
+                      {activity.activityType} · {formatStamp(activity.createdAt)}
+                    </span>
+                    {isSeededDemoMetadata(activity.metadata) ? (
+                      <span className="rounded-full border border-line px-2 py-0.5 text-[10px] uppercase tracking-[0.16em] text-sand">
+                        Demo history
+                      </span>
+                    ) : null}
+                    {isSimulatedMetadata(activity.metadata) ? (
+                      <span className="rounded-full border border-line px-2 py-0.5 text-[10px] uppercase tracking-[0.16em] text-coral">
+                        Simulated
+                      </span>
+                    ) : null}
                   </p>
                 </li>
               ))}
