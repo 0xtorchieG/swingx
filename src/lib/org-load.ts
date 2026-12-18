@@ -12,10 +12,14 @@ import {
   listExpertiseDistribution,
   listGroups,
   listMemberProfiles,
+  listOrganizationalAgents,
   listOrganizationalRoles,
   listRecentActivities,
+  listRecentAgentRuns,
 } from "@/services";
 import type {
+  AgentParticipant,
+  AgentRunSummary,
   GroupExpertise,
   GroupSummary,
   MemberDirectoryEntry,
@@ -36,17 +40,47 @@ export async function loadNetworkExplorer(): Promise<{
   groups: GroupSummary[];
   roles: Awaited<ReturnType<typeof listOrganizationalRoles>>;
   skills: Awaited<ReturnType<typeof listExpertiseDistribution>>;
+  agents: AgentParticipant[];
+  runsByAgentId: Record<string, AgentRunSummary[]>;
 }> {
   await connection();
-  const [graph, profiles, groups, roles, skills] = await Promise.all([
+  const [graph, profiles, groups, roles, skills, agents] = await Promise.all([
     getOrganizationSocialGraph(),
     listMemberProfiles(),
     listGroups(),
     listOrganizationalRoles(),
     listExpertiseDistribution(),
+    listOrganizationalAgents(),
   ]);
+  const runLists = await Promise.all(
+    agents.map(async (agent) => [agent.agentId, await listRecentAgentRuns(agent.agentId, 5)] as const),
+  );
 
-  return { graph, profiles, groups, roles, skills };
+  return {
+    graph,
+    profiles,
+    groups,
+    roles,
+    skills,
+    agents,
+    runsByAgentId: Object.fromEntries(runLists),
+  };
+}
+
+export async function loadOrganizationalAgents(): Promise<{
+  agents: AgentParticipant[];
+  runsByAgentId: Record<string, AgentRunSummary[]>;
+}> {
+  await connection();
+  const agents = await listOrganizationalAgents();
+  const runLists = await Promise.all(
+    agents.map(async (agent) => [agent.agentId, await listRecentAgentRuns(agent.agentId, 5)] as const),
+  );
+
+  return {
+    agents,
+    runsByAgentId: Object.fromEntries(runLists),
+  };
 }
 
 export async function loadGroupsExplorer(): Promise<{

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const tabs = [
   { href: "/network", label: "Social graph" },
   { href: "/people", label: "Directory" },
+  { href: "/agents", label: "Agents" },
 ] as const;
 
 export function NetworkTabs() {

@@ -1,5 +1,7 @@
 import "server-only";
 
+export { listRecentAgentRuns, upsertAgentRunFromExecution } from "./agent-runs";
+export { getOrganizationalAgent, getOrganizationalAgentByDefinitionId, listOrganizationalAgents } from "./agents";
 export { listActivitiesByActor, listActivitiesByEntity, listActivitiesForInitiative, listActivitiesForPerson, listRecentActivities } from "./activity";
 export { findMembersAvailable, findMembersForEventRequirement, findOverlappingAvailability, getMemberAvailability, listAvailabilityByPerson } from "./availability";
 export { DEMO_ORGANIZATION_ID, getDemoOrganizationContext, getOrganizationContext } from "./context";

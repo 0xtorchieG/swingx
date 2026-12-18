@@ -57,6 +57,8 @@ export {
 export type {
   ActivityPage,
   ActivityRecord,
+  AgentParticipant,
+  AgentRunSummary,
   AvailabilityWindow,
   AvailableMember,
   AvailableMemberPage,

@@ -1,4 +1,6 @@
 import type {
+  AgentRunStatus,
+  AgentStatus,
   GoalStatus,
   InitiativeStatus,
   MembershipStatus,
@@ -335,4 +337,31 @@ export interface ContextHealthReport {
   checkedAt: string;
   organization: { id: string; name: string } | null;
   checks: ContextHealthCheck[];
+}
+
+export interface AgentParticipant {
+  agentId: string;
+  actorId: string;
+  definitionId: string;
+  name: string;
+  description: string | null;
+  purpose: string | null;
+  agentType: string;
+  status: AgentStatus;
+  capabilities: string[];
+  toolCategories: string[];
+  allowedTools: string[];
+  suggestedPrompt: string;
+}
+
+export interface AgentRunSummary {
+  id: string;
+  agentId: string;
+  status: AgentRunStatus;
+  toolName: string | null;
+  errorMessage: string | null;
+  startedAt: string;
+  completedAt: string | null;
+  inputPreview: string | null;
+  responsePreview: string | null;
 }

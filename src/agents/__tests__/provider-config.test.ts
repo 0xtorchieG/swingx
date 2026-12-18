@@ -43,6 +43,7 @@ describe("xAI provider configuration", () => {
     expect(config.baseUrl).toBe(DEFAULT_XAI_BASE_URL);
     expect(config.model).toBe("grok-4.7");
     expect(config.baseUrl).toBe("https://api.grok.com/v1");
+    expect(config.timeoutMs).toBe(90_000);
   });
 
   it("allows model and base URL overrides", () => {

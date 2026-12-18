@@ -44,7 +44,7 @@ export async function getOrganizationalContextHealth(): Promise<ContextHealthRep
   try {
     const organization = await getDemoOrganizationContext();
     const client = getServiceClient();
-    const count = (table: "organization_members" | "groups" | "group_memberships" | "social_relationships" | "goals" | "initiatives", operation: string) =>
+    const count = (table: "organization_members" | "groups" | "group_memberships" | "social_relationships" | "goals" | "initiatives" | "agents", operation: string) =>
       queryCount(
         operation,
         client
@@ -99,6 +99,10 @@ export async function getOrganizationalContextHealth(): Promise<ContextHealthRep
       runCheck("initiatives", async () => {
         const initiativeCount = await count("initiatives", "Count initiatives");
         return { ok: initiativeCount >= 1, detail: `${initiativeCount} initiatives` };
+      }),
+      runCheck("agents", async () => {
+        const agentCount = await count("agents", "Count agents");
+        return { ok: agentCount >= 3, detail: `${agentCount} agents` };
       }),
     ]);
 

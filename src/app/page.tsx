@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { OverviewView } from "@/components/overview/OverviewView";
 import { PageSkeleton } from "@/components/ui/Skeleton";
-import { loadOverview } from "@/lib/org-load";
+import { loadOrganizationalAgents, loadOverview } from "@/lib/org-load";
 
 export default function HomePage() {
   return (
@@ -12,6 +12,9 @@ export default function HomePage() {
 }
 
 async function OverviewContent() {
-  const snapshot = await loadOverview();
-  return <OverviewView snapshot={snapshot} />;
+  const [snapshot, { agents }] = await Promise.all([
+    loadOverview(),
+    loadOrganizationalAgents(),
+  ]);
+  return <OverviewView snapshot={snapshot} agents={agents} />;
 }

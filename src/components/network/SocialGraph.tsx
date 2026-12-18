@@ -1,8 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AgentDetail } from "@/components/agents/AgentDetail";
 import { GRAPH_SPACE, layoutSocialGraph } from "@/lib/graph-layout";
-import type { GraphEdge, GraphNode, MemberProfile } from "@/types/organizational-context";
+import type {
+  AgentParticipant,
+  AgentRunSummary,
+  GraphEdge,
+  GraphNode,
+  MemberProfile,
+} from "@/types/organizational-context";
 import { PersonDetail } from "@/components/people/PersonDetail";
 import { RELATIONSHIP_LEGEND, RELATIONSHIP_STYLE } from "./relationship-style";
 
@@ -10,17 +17,26 @@ interface SocialGraphProps {
   nodes: GraphNode[];
   edges: GraphEdge[];
   profiles: MemberProfile[];
+  agents: AgentParticipant[];
+  runsByAgentId: Record<string, AgentRunSummary[]>;
   initialPersonId?: string | null;
+  initialAgentId?: string | null;
 }
 
 export function SocialGraph({
   nodes,
   edges,
   profiles,
+  agents,
+  runsByAgentId,
   initialPersonId = null,
+  initialAgentId = null,
 }: SocialGraphProps) {
   const [selectedPersonId, setSelectedPersonId] = useState<string | null>(
     initialPersonId,
+  );
+  const [selectedAgentId, setSelectedAgentId] = useState<string | null>(
+    initialPersonId ? null : initialAgentId,
   );
   const [hoverActorId, setHoverActorId] = useState<string | null>(null);
   const [view, setView] = useState({ x: 0, y: 0, k: 1 });
@@ -49,6 +65,14 @@ export function SocialGraph({
       ),
     [profiles],
   );
+  const agentByActorId = useMemo(
+    () => new Map(agents.map((agent) => [agent.actorId, agent])),
+    [agents],
+  );
+  const agentById = useMemo(
+    () => new Map(agents.map((agent) => [agent.agentId, agent])),
+    [agents],
+  );
   const homeGroupByActorId = useMemo(() => {
     const mapping: Record<string, string> = {};
 
@@ -58,8 +82,12 @@ export function SocialGraph({
       }
     }
 
+    for (const agent of agents) {
+      mapping[agent.actorId] = "Agents";
+    }
+
     return mapping;
-  }, [profiles]);
+  }, [agents, profiles]);
   const positions = useMemo(
     () => layoutSocialGraph(nodes, edges, homeGroupByActorId),
     [nodes, edges, homeGroupByActorId],
@@ -67,7 +95,11 @@ export function SocialGraph({
   const selectedProfile = selectedPersonId
     ? (profileByPersonId.get(selectedPersonId) ?? null)
     : null;
-  const selectedActorId = selectedProfile?.member.actorId ?? null;
+  const selectedAgent = selectedAgentId
+    ? (agentById.get(selectedAgentId) ?? null)
+    : null;
+  const selectedActorId =
+    selectedProfile?.member.actorId ?? selectedAgent?.actorId ?? null;
   const neighborIds = useMemo(() => {
     const next = new Set<string>();
 
@@ -97,13 +129,20 @@ export function SocialGraph({
       url.searchParams.delete("person");
     }
 
+    if (selectedAgentId) {
+      url.searchParams.set("agent", selectedAgentId);
+    } else {
+      url.searchParams.delete("agent");
+    }
+
     window.history.replaceState(null, "", url);
-  }, [selectedPersonId]);
+  }, [selectedAgentId, selectedPersonId]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setSelectedPersonId(null);
+        setSelectedAgentId(null);
       }
 
       if (event.key === "+" || event.key === "=") {
@@ -119,9 +158,28 @@ export function SocialGraph({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  function clearSelection() {
+    setSelectedPersonId(null);
+    setSelectedAgentId(null);
+  }
+
   function selectActor(actorId: string) {
     const profile = profileByActorId.get(actorId);
-    setSelectedPersonId(profile?.member.personId ?? null);
+    const agent = agentByActorId.get(actorId);
+
+    if (profile) {
+      setSelectedPersonId(profile.member.personId);
+      setSelectedAgentId(null);
+      return;
+    }
+
+    if (agent) {
+      setSelectedAgentId(agent.agentId);
+      setSelectedPersonId(null);
+      return;
+    }
+
+    clearSelection();
   }
 
   function onWheel(event: React.WheelEvent<SVGSVGElement>) {
@@ -153,7 +211,7 @@ export function SocialGraph({
           <div>
             <h2 className="text-sm font-medium text-foam">Living network</h2>
             <p className="text-xs text-muted">
-              Scroll to zoom · drag to pan · select a person to see their ties
+              Scroll to zoom · drag to pan · select a person or agent
             </p>
           </div>
           <div className="flex gap-2">
@@ -176,7 +234,7 @@ export function SocialGraph({
               className="rounded-full border border-line px-3 py-1 text-xs text-mist hover:text-foam"
               onClick={() => {
                 setView({ x: 0, y: 0, k: 1 });
-                setSelectedPersonId(null);
+                clearSelection();
               }}
             >
               Reset
@@ -186,7 +244,7 @@ export function SocialGraph({
         <svg
           ref={svgRef}
           role="img"
-          aria-label="Social network of SwingX Rowing Club members"
+          aria-label="Social network of SwingX Rowing Club people and agents"
           viewBox={`0 0 ${GRAPH_SPACE.width} ${GRAPH_SPACE.height}`}
           className="h-[min(64vh,640px)] w-full touch-none bg-[radial-gradient(ellipse_at_center,rgba(47,191,176,0.07),transparent_58%)]"
           onWheel={onWheel}
@@ -235,7 +293,7 @@ export function SocialGraph({
           onPointerUp={(event) => {
             const state = drag.current;
             if (state && !state.panning && event.target === event.currentTarget) {
-              setSelectedPersonId(null);
+              clearSelection();
             }
             drag.current = null;
           }}
@@ -317,10 +375,10 @@ export function SocialGraph({
                     />
                   ) : (
                     <polygon
-                      points="0,-9 9,0 0,9 -9,0"
-                      fill="#e9c46a"
+                      points={isSelected ? "0,-12 12,0 0,12 -12,0" : "0,-10 10,0 0,10 -10,0"}
+                      fill={isSelected ? "#f0d78c" : "#e9c46a"}
                       stroke="#e8f4f2"
-                      strokeWidth={isSelected ? 2 : 1}
+                      strokeWidth={isSelected ? 2 : 1.5}
                       opacity={isNeighbor ? 1 : 0.18}
                     />
                   )}
@@ -346,15 +404,22 @@ export function SocialGraph({
       {selectedProfile ? (
         <PersonDetail
           profile={selectedProfile}
-          onClose={() => setSelectedPersonId(null)}
+          onClose={clearSelection}
+        />
+      ) : selectedAgent ? (
+        <AgentDetail
+          agent={selectedAgent}
+          recentRuns={runsByAgentId[selectedAgent.agentId] ?? []}
+          suggestedPrompt={selectedAgent.suggestedPrompt}
+          onClose={clearSelection}
         />
       ) : (
         <aside className="panel hidden rounded-[28px] p-6 xl:block">
-          <p className="text-[11px] uppercase tracking-[0.2em] text-teal">Select a person</p>
-          <h2 className="mt-2 text-xl font-semibold tracking-tight">The club is a network</h2>
+          <p className="text-[11px] uppercase tracking-[0.2em] text-teal">Select a participant</p>
+          <h2 className="mt-2 text-xl font-semibold tracking-tight">The club is a living network</h2>
           <p className="mt-3 text-sm leading-6 text-mist">
-            Choose a member to see roles, groups, expertise, availability and the
-            relationships that hold this organization together.
+            Fifty people and three AI agents share this organization. Choose a
+            human to see their ties, or an agent to see its role and ask it to help.
           </p>
         </aside>
       )}
