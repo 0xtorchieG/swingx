@@ -85,6 +85,12 @@ export interface ToolCallRecord {
   error?: PublicAgentError;
 }
 
+export interface AgentPurposeAlignmentView {
+  outcome: "aligned" | "adjacent" | "out_of_scope" | "unclear";
+  explanation: string;
+  alternative: string | null;
+}
+
 export interface AgentExecutionResult {
   executionId: string;
   agentId: string;
@@ -99,6 +105,7 @@ export interface AgentExecutionResult {
   model: string;
   usage: TokenUsage | null;
   iterations: number;
+  purposeAlignment?: AgentPurposeAlignmentView | null;
 }
 
 export type { AgentToolContext } from "@/lib/tools/types";

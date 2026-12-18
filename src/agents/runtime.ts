@@ -18,6 +18,19 @@ import type {
   AgentExecutionStatus,
   ExecuteAgentRequest,
 } from "./types";
+import {
+  adjacentPurposePreface,
+  assessmentBlocksExecution,
+  evaluatePurposeAlignment,
+  formatPurposeResponse,
+  loadPurposeContext,
+  purposeAgentRefFromDefinition,
+  purposeSubjectFromInput,
+  type PurposeAssessment,
+  type PurposeContext,
+  type PurposeEvaluator,
+} from "./purpose";
+import { CONFIGURED_MISSION_FALLBACK } from "./purpose/config";
 import { createSwingxMastra } from "@/mastra";
 import { createScriptedMastraModel } from "@/mastra/scripted-model";
 import { createSwingxRequestContext } from "@/mastra/context";
@@ -54,6 +67,8 @@ export interface AgentRuntimeDependencies {
   mastra: Mastra;
   provider?: ModelProvider;
   providerFactory?: () => ModelProvider;
+  evaluatePurpose?: PurposeEvaluator;
+  loadPurposeContext?: () => Promise<PurposeContext>;
 }
 
 export interface AgentRuntimeOptions {
@@ -65,11 +80,15 @@ export interface AgentRuntimeOptions {
   provider?: ModelProvider;
   providerFactory?: () => ModelProvider;
   mastra?: Mastra;
+  evaluatePurpose?: PurposeEvaluator;
+  loadPurposeContext?: () => Promise<PurposeContext>;
 }
 
 export interface AgentRuntime {
   executeAgent(request: ExecuteAgentRequest): Promise<AgentExecutionResult>;
   mastra: Mastra;
+  evaluatePurpose?: PurposeEvaluator;
+  loadPurposeContext?: () => Promise<PurposeContext>;
 }
 
 function normalizeUserInput(input: string | Record<string, unknown>): string {
@@ -137,6 +156,24 @@ function isAbortError(error: unknown): boolean {
   }
   const record = error && typeof error === "object" ? (error as { name?: string }) : null;
   return record?.name === "AbortError";
+}
+
+function fallbackPurposeContext(): PurposeContext {
+  return {
+    organizationName: "the organization",
+    mission: CONFIGURED_MISSION_FALLBACK,
+    missionSource: "configuration",
+    goals: [],
+    initiatives: [],
+  };
+}
+
+function toPurposeView(assessment: PurposeAssessment) {
+  return {
+    outcome: assessment.outcome,
+    explanation: assessment.explanation,
+    alternative: assessment.alternative,
+  };
 }
 
 export async function executeAgent(
@@ -219,47 +256,109 @@ export async function executeAgent(
       details: { runtime: "mastra" },
     });
 
-    const agent = deps.mastra.getAgentById(definition.id);
-    const requestContext = createSwingxRequestContext({
-      executionId,
-      agentId: definition.id,
-      context: request.context,
-      outputSchema: request.outputSchema,
-    });
+    let purposeAlignment: PurposeAssessment | null = null;
+    let effectiveInput = userInput;
 
-    const generated = await generateWithMastraAgent({
-      agent,
-      definition,
-      userInput,
-      requestContext,
-      outputSchema: request.outputSchema,
-      enableStructuredOutput: !deps.provider,
-      signal: request.signal,
-    });
+    if (deps.evaluatePurpose) {
+      let purposeContext: PurposeContext;
+      try {
+        purposeContext = await (deps.loadPurposeContext ?? loadPurposeContext)();
+      } catch {
+        purposeContext = fallbackPurposeContext();
+      }
 
-    if (deps.clock.now().getTime() > deadlineMs) {
-      throw new AgentRuntimeError(
-        "max_duration_reached",
-        "Agent execution exceeded the configured duration.",
+      const subject =
+        typeof request.context?.metadata?.purposeSubject === "string"
+          ? request.context.metadata.purposeSubject
+          : purposeSubjectFromInput(parsed.data.input);
+
+      purposeAlignment = await evaluatePurposeAlignment(
+        {
+          request: subject,
+          agent: purposeAgentRefFromDefinition(definition),
+          context: purposeContext,
+        },
+        deps.evaluatePurpose,
       );
+
+      deps.logger.log({
+        level: "info",
+        event: "execution.purpose",
+        executionId,
+        agentId: definition.id,
+        provider: providerId,
+        model: definition.model.model,
+        status: "running",
+        details: { runtime: "mastra", purposeOutcome: purposeAlignment.outcome },
+      });
+
+      if (assessmentBlocksExecution(purposeAlignment)) {
+        const completedAt = deps.clock.now().toISOString();
+        result = {
+          executionId,
+          agentId: definition.id,
+          status: "completed",
+          startedAt,
+          completedAt,
+          response: formatPurposeResponse(purposeAlignment, purposeContext),
+          output: { purposeAlignment: toPurposeView(purposeAlignment) },
+          toolCalls: [],
+          error: null,
+          provider: providerId,
+          model: definition.model.model,
+          usage: null,
+          iterations: 0,
+          purposeAlignment: toPurposeView(purposeAlignment),
+        };
+      } else if (purposeAlignment.outcome === "adjacent") {
+        effectiveInput = `${adjacentPurposePreface(purposeAlignment, purposeContext)}\n\n${userInput}`;
+      }
     }
 
-    const completedAt = deps.clock.now().toISOString();
-    result = {
-      executionId,
-      agentId: definition.id,
-      status: "completed",
-      startedAt,
-      completedAt,
-      response: generated.response,
-      output: generated.output,
-      toolCalls: generated.toolCalls,
-      error: null,
-      provider: generated.provider === "xai" ? providerId : generated.provider,
-      model: generated.model,
-      usage: generated.usage,
-      iterations: generated.iterations,
-    };
+    if (result.status === "running") {
+      const agent = deps.mastra.getAgentById(definition.id);
+      const requestContext = createSwingxRequestContext({
+        executionId,
+        agentId: definition.id,
+        context: request.context,
+        outputSchema: request.outputSchema,
+      });
+
+      const generated = await generateWithMastraAgent({
+        agent,
+        definition,
+        userInput: effectiveInput,
+        requestContext,
+        outputSchema: request.outputSchema,
+        enableStructuredOutput: !deps.provider,
+        signal: request.signal,
+      });
+
+      if (deps.clock.now().getTime() > deadlineMs) {
+        throw new AgentRuntimeError(
+          "max_duration_reached",
+          "Agent execution exceeded the configured duration.",
+        );
+      }
+
+      const completedAt = deps.clock.now().toISOString();
+      result = {
+        executionId,
+        agentId: definition.id,
+        status: "completed",
+        startedAt,
+        completedAt,
+        response: generated.response,
+        output: generated.output,
+        toolCalls: generated.toolCalls,
+        error: null,
+        provider: generated.provider === "xai" ? providerId : generated.provider,
+        model: generated.model,
+        usage: generated.usage,
+        iterations: generated.iterations,
+        purposeAlignment: purposeAlignment ? toPurposeView(purposeAlignment) : null,
+      };
+    }
   } catch (error) {
     const mapped = isAbortError(error)
       ? new AgentRuntimeError("cancelled", "Agent execution was cancelled.", error)
@@ -359,10 +458,14 @@ export function createAgentRuntime(
     mastra,
     provider,
     providerFactory: options.providerFactory,
+    evaluatePurpose: options.evaluatePurpose,
+    loadPurposeContext: options.loadPurposeContext,
   };
 
   return {
     mastra,
+    evaluatePurpose: options.evaluatePurpose,
+    loadPurposeContext: options.loadPurposeContext,
     executeAgent(request) {
       return executeAgent(request, deps);
     },
