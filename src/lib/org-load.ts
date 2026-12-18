@@ -2,6 +2,11 @@ import "server-only";
 
 import { connection } from "next/server";
 import {
+  toCollaborationWorkspaceView,
+  type CollaborationWorkspaceView,
+} from "@/agents/collaboration/public";
+import { requireWorkflow } from "@/agents/collaboration/workflow";
+import {
   getGroupDetails,
   getGroupExpertise,
   getGroupMembers,
@@ -9,6 +14,8 @@ import {
   getOrganizationSocialGraph,
   getOrganizationalSnapshot,
   listAllOrganizationMembers,
+  getCollaborationById,
+  listCollaborations,
   listExpertiseDistribution,
   listGroups,
   listMemberProfiles,
@@ -17,6 +24,7 @@ import {
   listRecentActivities,
   listRecentAgentRuns,
 } from "@/services";
+import type { CollaborationSummary } from "@/types/collaboration";
 import type {
   AgentParticipant,
   AgentRunSummary,
@@ -121,4 +129,31 @@ export async function loadActivity() {
 export async function loadPerson(personId: string): Promise<MemberProfile> {
   await connection();
   return getMemberProfile(personId);
+}
+
+export async function loadCollaborationHome(): Promise<{
+  collaborations: Array<CollaborationSummary & { workflowTitle: string }>;
+  agents: AgentParticipant[];
+}> {
+  await connection();
+  const [collaborations, agents] = await Promise.all([
+    listCollaborations(),
+    listOrganizationalAgents(),
+  ]);
+
+  return {
+    collaborations: collaborations.map((item) => ({
+      ...item,
+      workflowTitle: requireWorkflow(item.workflowId).title,
+    })),
+    agents,
+  };
+}
+
+export async function loadCollaborationWorkspace(
+  collaborationId: string,
+): Promise<CollaborationWorkspaceView | null> {
+  await connection();
+  const record = await getCollaborationById(collaborationId);
+  return record ? toCollaborationWorkspaceView(record) : null;
 }

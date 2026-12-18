@@ -1,6 +1,11 @@
 import "server-only";
 
 export { listRecentAgentRuns, upsertAgentRunFromExecution } from "./agent-runs";
+export {
+  getCollaborationById,
+  listCollaborations,
+  requireCollaboration,
+} from "./collaborations";
 export { getOrganizationalAgent, getOrganizationalAgentByDefinitionId, listOrganizationalAgents } from "./agents";
 export { listActivitiesByActor, listActivitiesByEntity, listActivitiesForInitiative, listActivitiesForPerson, listRecentActivities } from "./activity";
 export { findMembersAvailable, findMembersForEventRequirement, findOverlappingAvailability, getMemberAvailability, listAvailabilityByPerson } from "./availability";

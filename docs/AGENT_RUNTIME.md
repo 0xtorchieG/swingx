@@ -256,3 +256,24 @@ RUN_XAI_SMOKE=1 pnpm test src/agents/__tests__/xai.smoke.test.ts
 ```
 
 Never commit the API key.
+
+## Shared collaborations (Ticket 06)
+
+Individual agents still run through `executeAgent()`. Multi-agent work is a **collaboration**, not a recursive tool call.
+
+```
+UI / server action
+  → CollaborationOrchestrator
+    → executeAgent() for the next step only
+      → tools → services → Supabase
+    → persist step, artifact, proposed work items
+```
+
+- Orchestration lives in `src/agents/collaboration/`. Persistence writes go through `src/services/collaborations.ts`.
+- Agents keep their own identity, instructions and tool allowlists. They cannot invoke other agents.
+- Sequential handoffs pass bounded prior artifacts in the next agent's prompt.
+- Shared artifacts are typed JSON (`organizational_brief`, `event_plan`, `responsibility_proposals`, `communications_draft`, `consolidated_plan`).
+- Work items are stored as `status = proposed`. They are not `tasks`, assignments, or approvals.
+- A failed step is visible. Retry re-runs only that step and keeps earlier artifacts.
+
+The demonstration workflow is `introductory-rowing-day` on `/collaborate`.
