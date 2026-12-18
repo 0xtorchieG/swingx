@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { OverviewView } from "@/components/overview/OverviewView";
-import { PageSkeleton } from "@/components/ui/Skeleton";
-import { loadOrganizationalAgents, loadOverview } from "@/lib/org-load";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
+import { loadCollaborationHome, loadOrganizationalAgents, loadOverview } from "@/lib/org-load";
 
 export default function HomePage() {
   return (
@@ -12,9 +12,12 @@ export default function HomePage() {
 }
 
 async function OverviewContent() {
-  const [snapshot, { agents }] = await Promise.all([
+  const [snapshot, { agents }, { collaborations }] = await Promise.all([
     loadOverview(),
     loadOrganizationalAgents(),
+    loadCollaborationHome(),
   ]);
-  return <OverviewView snapshot={snapshot} agents={agents} />;
+  return (
+    <OverviewView snapshot={snapshot} agents={agents} collaborations={collaborations} />
+  );
 }

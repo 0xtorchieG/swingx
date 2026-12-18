@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { GroupsView } from "@/components/groups/GroupsView";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PageSkeleton } from "@/components/ui/Skeleton";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { loadGroupsExplorer } from "@/lib/org-load";
 
 export default function GroupsPage() {

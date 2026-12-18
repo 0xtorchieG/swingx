@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
@@ -10,12 +11,9 @@ export default function NotFound() {
       <p className="mt-3 text-sm leading-6 text-mist">
         The person or group you asked for is not in the demo organization.
       </p>
-      <Link
-        href="/"
-        className="mt-6 inline-flex rounded-full bg-foam/10 px-4 py-2 text-sm text-foam hover:bg-foam/15"
-      >
-        Back to overview
-      </Link>
+      <Button asChild variant="outline" className="mt-6">
+        <Link href="/">Back to overview</Link>
+      </Button>
     </div>
   );
 }

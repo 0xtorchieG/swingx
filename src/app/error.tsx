@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+
 export default function ErrorBoundary({
   error,
   reset,
@@ -19,13 +21,9 @@ export default function ErrorBoundary({
         {error.message ||
           "SwingX could not read the demo organization. No substitute data is shown."}
       </p>
-      <button
-        type="button"
-        onClick={reset}
-        className="mt-6 rounded-full bg-foam/10 px-4 py-2 text-sm text-foam hover:bg-foam/15"
-      >
+      <Button type="button" variant="outline" onClick={reset} className="mt-6">
         Try again
-      </button>
+      </Button>
     </div>
   );
 }

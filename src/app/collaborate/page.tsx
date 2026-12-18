@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { CollaborateHome } from "@/components/collaboration/CollaborateHome";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PageSkeleton } from "@/components/ui/Skeleton";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { loadCollaborationHome } from "@/lib/org-load";
 
 export const maxDuration = 180;
@@ -21,8 +21,8 @@ async function CollaborateContent() {
     <div className="flex flex-col gap-8">
       <PageHeader
         eyebrow="Collaborate"
-        title="Shared organizational workflows"
-        description="Three agents contribute to one objective through explicit handoffs. You stay in control of decisions and commitments."
+        title="Bring your team together around a goal."
+        description="People and AI agents work together, combining their capabilities to turn shared objectives into action."
       />
       <CollaborateHome collaborations={collaborations} agents={agents} />
     </div>

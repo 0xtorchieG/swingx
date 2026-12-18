@@ -71,8 +71,25 @@ export {
 } from "./organization";
 
 export type {
+  InteractionConnection,
+  InteractionEvent,
+  InteractionHistory,
+  InteractionObjective,
+  InteractionOrigin,
+  InteractionPairKind,
+  InteractionParticipant,
+} from "./interaction-history";
+export {
+  INTERACTION_ORIGINS,
+  INTERACTION_PAIR_KINDS,
+} from "./interaction-history";
+
+export type {
   ActivityPage,
   ActivityRecord,
+  InteractionActorRef,
+  InteractionEvent as ContractInteractionEvent,
+  InteractionHistoryPage,
   AgentParticipant,
   AgentRunSummary,
   AvailabilityWindow,
@@ -92,9 +109,6 @@ export type {
   GroupSummary,
   InitiativeDetails,
   InitiativeRecord,
-  InteractionActorRef,
-  InteractionEvent,
-  InteractionHistoryPage,
   MemberDirectory,
   MemberDirectoryEntry,
   MemberPage,

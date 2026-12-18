@@ -7,7 +7,11 @@ const rootDir = path.dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
   test: {
     environment: "node",
-    include: ["src/agents/**/*.test.ts", "src/lib/tools/**/*.test.ts"],
+    include: [
+      "src/agents/**/*.test.ts",
+      "src/lib/tools/**/*.test.ts",
+      "src/lib/interaction-model.test.ts",
+    ],
   },
   resolve: {
     alias: {

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { PersonDetail } from "@/components/people/PersonDetail";
-import { PageSkeleton } from "@/components/ui/Skeleton";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { loadPerson } from "@/lib/org-load";
 import { OrganizationalInputError, OrganizationalNotFoundError } from "@/services";
 
