@@ -1,25 +1,31 @@
 import "server-only";
 
+import type { Mastra } from "@mastra/core";
 import { z } from "zod";
 import { ToolRegistry } from "@/lib/tools/registry";
 import type { Clock } from "./clock";
 import { systemClock } from "./clock";
 import { AgentRuntimeError, toPublicError, type PublicAgentError } from "./errors";
-import { runToolCallingLoop, ToolLoopHaltError } from "./loop";
 import type { AgentLogger } from "./logger";
-import { createConsoleAgentLogger } from "./logger";
+import { createConsoleAgentLogger, silentLogger } from "./logger";
 import { MemoryExecutionPersistence } from "./persistence/memory";
 import type { ExecutionPersistence, ExecutionRecord } from "./persistence/types";
-import { createXaiProvider } from "./providers/xai";
-import type { ModelProvider, ProviderMessage } from "./providers/types";
+import type { ModelProvider } from "./providers/types";
 import { AgentRegistry } from "./registry";
-import type { AgentToolContext } from "@/lib/tools/types";
 import type {
   AgentDefinition,
-  AgentExecutionContext,
   AgentExecutionResult,
   AgentExecutionStatus,
+  ExecuteAgentRequest,
 } from "./types";
+import { createSwingxMastra } from "@/mastra";
+import { createScriptedMastraModel } from "@/mastra/scripted-model";
+import { createSwingxRequestContext } from "@/mastra/context";
+import {
+  generateWithMastraAgent,
+  mapMastraError,
+  MastraHaltError,
+} from "@/mastra/execute";
 
 const executeRequestSchema = z.object({
   agentId: z.string().min(1),
@@ -37,12 +43,7 @@ const executeRequestSchema = z.object({
     .optional(),
 });
 
-export interface ExecuteAgentRequest {
-  agentId: string;
-  input: string | Record<string, unknown>;
-  context?: AgentExecutionContext;
-  signal?: AbortSignal;
-}
+export type { ExecuteAgentRequest };
 
 export interface AgentRuntimeDependencies {
   agents: AgentRegistry;
@@ -50,6 +51,7 @@ export interface AgentRuntimeDependencies {
   persistence: ExecutionPersistence;
   logger: AgentLogger;
   clock: Clock;
+  mastra: Mastra;
   provider?: ModelProvider;
   providerFactory?: () => ModelProvider;
 }
@@ -62,10 +64,12 @@ export interface AgentRuntimeOptions {
   clock?: Clock;
   provider?: ModelProvider;
   providerFactory?: () => ModelProvider;
+  mastra?: Mastra;
 }
 
 export interface AgentRuntime {
   executeAgent(request: ExecuteAgentRequest): Promise<AgentExecutionResult>;
+  mastra: Mastra;
 }
 
 function normalizeUserInput(input: string | Record<string, unknown>): string {
@@ -78,47 +82,6 @@ function normalizeUserInput(input: string | Record<string, unknown>): string {
   }
 
   return JSON.stringify(input);
-}
-
-function buildMessages(
-  definition: AgentDefinition,
-  userInput: string,
-  context: AgentExecutionContext | undefined,
-): ProviderMessage[] {
-  let instructions = definition.instructions;
-  instructions +=
-    "\n\nUse only registered tools. Do not invent organizational facts. If required information is missing, say so.";
-
-  if (context?.organizationalContext !== undefined) {
-    instructions += `\n\nShared organizational context:\n${JSON.stringify(context.organizationalContext)}`;
-  }
-
-  return [
-    { role: "system", content: instructions },
-    { role: "user", content: userInput },
-  ];
-}
-
-function resolveProvider(
-  definition: AgentDefinition,
-  deps: AgentRuntimeDependencies,
-): ModelProvider {
-  if (deps.provider) {
-    return deps.provider;
-  }
-
-  if (deps.providerFactory) {
-    return deps.providerFactory();
-  }
-
-  if (definition.model.provider !== "xai") {
-    throw new AgentRuntimeError(
-      "invalid_provider_config",
-      `Unsupported model provider: ${definition.model.provider}`,
-    );
-  }
-
-  return createXaiProvider({ model: definition.model.model });
 }
 
 async function persistOrThrow(
@@ -165,6 +128,17 @@ function emptyResult(params: {
   };
 }
 
+function isAbortError(error: unknown): boolean {
+  if (error instanceof AgentRuntimeError) {
+    return error.code === "cancelled";
+  }
+  if (error instanceof Error && error.name === "AbortError") {
+    return true;
+  }
+  const record = error && typeof error === "object" ? (error as { name?: string }) : null;
+  return record?.name === "AbortError";
+}
+
 export async function executeAgent(
   request: ExecuteAgentRequest,
   deps: AgentRuntimeDependencies,
@@ -188,6 +162,7 @@ export async function executeAgent(
   const executionId = crypto.randomUUID();
   const deadlineMs = started.getTime() + definition.execution.timeoutMs;
   const userInput = normalizeUserInput(parsed.data.input);
+  const providerId = deps.provider?.id ?? definition.model.provider;
 
   const record: ExecutionRecord = {
     id: executionId,
@@ -209,31 +184,25 @@ export async function executeAgent(
     event: "execution.start",
     executionId,
     agentId: definition.id,
-    provider: definition.model.provider,
+    provider: providerId,
     model: definition.model.model,
     status: "pending",
+    details: { runtime: "mastra" },
   });
 
   let result = emptyResult({
     executionId,
     definition,
-    providerId: definition.model.provider,
+    providerId,
     startedAt,
     status: "running",
     error: null,
   });
 
-  const toolContext: AgentToolContext = {
-    executionId,
-    agentId: definition.id,
-    organizationId: request.context?.organizationId,
-    organizationalContext: request.context?.organizationalContext,
-    metadata: request.context?.metadata,
-  };
-
   try {
-    const provider = resolveProvider(definition, deps);
-    result = { ...result, provider: provider.id };
+    if (request.signal?.aborted) {
+      throw new AgentRuntimeError("cancelled", "Agent execution was cancelled.");
+    }
 
     await persistOrThrow(deps.persistence, () =>
       deps.persistence.update(executionId, { status: "running" }),
@@ -244,26 +213,36 @@ export async function executeAgent(
       event: "execution.running",
       executionId,
       agentId: definition.id,
-      provider: provider.id,
+      provider: providerId,
       model: definition.model.model,
       status: "running",
+      details: { runtime: "mastra" },
     });
 
-    const loopResult = await runToolCallingLoop(
-      {
-        definition,
-        messages: buildMessages(definition, userInput, request.context),
-        toolContext,
-        deadlineMs,
-      },
-      {
-        provider,
-        tools: deps.tools,
-        clock: deps.clock,
-        logger: deps.logger,
-        signal: request.signal,
-      },
-    );
+    const agent = deps.mastra.getAgentById(definition.id);
+    const requestContext = createSwingxRequestContext({
+      executionId,
+      agentId: definition.id,
+      context: request.context,
+      outputSchema: request.outputSchema,
+    });
+
+    const generated = await generateWithMastraAgent({
+      agent,
+      definition,
+      userInput,
+      requestContext,
+      outputSchema: request.outputSchema,
+      enableStructuredOutput: !deps.provider,
+      signal: request.signal,
+    });
+
+    if (deps.clock.now().getTime() > deadlineMs) {
+      throw new AgentRuntimeError(
+        "max_duration_reached",
+        "Agent execution exceeded the configured duration.",
+      );
+    }
 
     const completedAt = deps.clock.now().toISOString();
     result = {
@@ -272,17 +251,22 @@ export async function executeAgent(
       status: "completed",
       startedAt,
       completedAt,
-      response: loopResult.response,
-      output: loopResult.output,
-      toolCalls: loopResult.toolCalls,
+      response: generated.response,
+      output: generated.output,
+      toolCalls: generated.toolCalls,
       error: null,
-      provider: provider.id,
-      model: definition.model.model,
-      usage: loopResult.usage,
-      iterations: loopResult.iterations,
+      provider: generated.provider === "xai" ? providerId : generated.provider,
+      model: generated.model,
+      usage: generated.usage,
+      iterations: generated.iterations,
     };
   } catch (error) {
-    const publicError = toPublicError(error);
+    const mapped = isAbortError(error)
+      ? new AgentRuntimeError("cancelled", "Agent execution was cancelled.", error)
+      : error instanceof AgentRuntimeError
+        ? error
+        : mapMastraError(error);
+    const publicError = toPublicError(mapped);
     const status: AgentExecutionStatus =
       publicError.code === "cancelled" ? "cancelled" : "failed";
     const completedAt = deps.clock.now().toISOString();
@@ -291,13 +275,10 @@ export async function executeAgent(
       status,
       completedAt,
       error: publicError,
-      toolCalls:
-        error instanceof ToolLoopHaltError ? error.toolCalls : result.toolCalls,
-      usage: error instanceof ToolLoopHaltError ? error.usage : result.usage,
-      iterations:
-        error instanceof ToolLoopHaltError ? error.iterations : result.iterations,
-      response:
-        error instanceof ToolLoopHaltError ? error.response : result.response,
+      toolCalls: error instanceof MastraHaltError ? error.toolCalls : result.toolCalls,
+      usage: error instanceof MastraHaltError ? error.usage : result.usage,
+      iterations: error instanceof MastraHaltError ? error.iterations : result.iterations,
+      response: error instanceof MastraHaltError ? error.response : result.response,
     };
 
     deps.logger.log({
@@ -310,6 +291,7 @@ export async function executeAgent(
       status,
       errorCode: publicError.code,
       iterations: result.iterations,
+      details: { runtime: "mastra" },
     });
   }
 
@@ -326,6 +308,7 @@ export async function executeAgent(
       durationMs: result.completedAt
         ? new Date(result.completedAt).getTime() - new Date(startedAt).getTime()
         : undefined,
+      details: { runtime: "mastra" },
     });
   }
 
@@ -354,17 +337,32 @@ export async function executeAgent(
 export function createAgentRuntime(
   options: AgentRuntimeOptions = {},
 ): AgentRuntime {
+  const agents = options.agents ?? new AgentRegistry();
+  const tools = options.tools ?? new ToolRegistry();
+  const logger = options.logger ?? createConsoleAgentLogger();
+  const provider = options.provider ?? options.providerFactory?.();
+  const mastra =
+    options.mastra ??
+    createSwingxMastra({
+      definitions: agents.list(),
+      tools,
+      model: provider ? createScriptedMastraModel(provider) : undefined,
+      silent: logger === silentLogger,
+    });
+
   const deps: AgentRuntimeDependencies = {
-    agents: options.agents ?? new AgentRegistry(),
-    tools: options.tools ?? new ToolRegistry(),
+    agents,
+    tools,
     persistence: options.persistence ?? new MemoryExecutionPersistence(),
-    logger: options.logger ?? createConsoleAgentLogger(),
+    logger,
     clock: options.clock ?? systemClock,
-    provider: options.provider,
+    mastra,
+    provider,
     providerFactory: options.providerFactory,
   };
 
   return {
+    mastra,
     executeAgent(request) {
       return executeAgent(request, deps);
     },

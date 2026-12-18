@@ -2,12 +2,14 @@ import { toInvocationView } from "../organizational/public";
 import type { OrganizationalAgentDefinitionId } from "../organizational/catalog";
 import { catalogEntryFor } from "../organizational/catalog";
 import type { AgentRuntime } from "../runtime";
+import type { AgentExecutionResult } from "../types";
 import type {
   CollaborationAgentDefinitionId,
   CollaborationInitiativeRef,
   CollaborationRecord,
   CollaborationToolActivity,
 } from "@/types/collaboration";
+import { INTRODUCTORY_ROWING_DAY_WORKFLOW_ID } from "./workflow";
 import { extractJsonObject } from "./parse";
 import type { CollaborationRepository } from "./repository";
 import {
@@ -21,6 +23,8 @@ import {
 } from "./workflow";
 import { buildStepPrompt } from "./workflow";
 import type { CollaborationArtifactPayload } from "./schemas";
+import { createSwingxRequestContext } from "@/mastra/context";
+import type { CollaborationWorkflowInput } from "@/mastra/workflows/introductory-rowing-day";
 
 const MAX_ORCHESTRATOR_LOOPS = 8;
 const MAX_STEP_ATTEMPTS = 3;
@@ -237,28 +241,24 @@ async function executeClaimedStep(
   });
 
   const databaseAgentId = deps.directory.agents[stepDef.agentId];
-  const inputRecord = {
-    objective: collaboration.objective,
-    stepKey: stepDef.key,
-    priorArtifactTypes: priorArtifacts.map((artifact) => artifact.artifactType),
-  };
-
   await deps.repository.updateStep(stepId, {
-    input: inputRecord,
+    input: {
+      objective: collaboration.objective,
+      stepKey: stepDef.key,
+      priorArtifactTypes: priorArtifacts.map((artifact) => artifact.artifactType),
+      runtime: "mastra",
+    },
   });
 
-  const result = await deps.runtime.executeAgent({
+  const result = await executeCollaborationWorkflowStep({
+    runtime: deps.runtime,
     agentId: stepDef.agentId,
-    input: prompt,
-    context: {
-      organizationId: deps.directory.organizationId,
-      databaseAgentId,
-      metadata: {
-        collaborationId: collaboration.id,
-        stepKey: stepDef.key,
-        workflowId: workflow.id,
-      },
-    },
+    stepKey: stepDef.key,
+    prompt,
+    organizationId: deps.directory.organizationId,
+    databaseAgentId,
+    collaborationId: collaboration.id,
+    workflowId: workflow.id,
   });
 
   const toolActivity: CollaborationToolActivity[] = toInvocationView(
@@ -429,4 +429,74 @@ export function participantName(
   definitionId: CollaborationAgentDefinitionId,
 ): string {
   return catalogEntryFor(definitionId)?.name ?? definitionId;
+}
+
+async function executeCollaborationWorkflowStep(params: {
+  runtime: AgentRuntime;
+  agentId: CollaborationAgentDefinitionId;
+  stepKey: CollaborationStepDefinition["key"];
+  prompt: string;
+  organizationId: string;
+  databaseAgentId: string;
+  collaborationId: string;
+  workflowId: string;
+}): Promise<AgentExecutionResult> {
+  const workflow = params.runtime.mastra.getWorkflow(INTRODUCTORY_ROWING_DAY_WORKFLOW_ID);
+  const run = await workflow.createRun();
+  const requestContext = createSwingxRequestContext({
+    executionId: run.runId,
+    agentId: params.agentId,
+    context: {
+      organizationId: params.organizationId,
+      databaseAgentId: params.databaseAgentId,
+      metadata: {
+        collaborationId: params.collaborationId,
+        stepKey: params.stepKey,
+        workflowId: params.workflowId,
+        mastraRunId: run.runId,
+      },
+    },
+    executeAgent: (request) => params.runtime.executeAgent(request),
+  });
+
+  const inputData: CollaborationWorkflowInput = {
+    stepKey: params.stepKey,
+    prompt: params.prompt,
+    organizationId: params.organizationId,
+    databaseAgentId: params.databaseAgentId,
+    collaborationId: params.collaborationId,
+    workflowId: params.workflowId,
+    result: null,
+  };
+
+  const workflowResult = await run.start({
+    inputData,
+    requestContext,
+  });
+
+  if (workflowResult.status === "success" && workflowResult.result.result) {
+    return workflowResult.result.result as AgentExecutionResult;
+  }
+
+  const message =
+    workflowResult.status === "failed"
+      ? workflowResult.error.message
+      : "The collaboration workflow step did not finish.";
+
+  const now = new Date().toISOString();
+  return {
+    executionId: run.runId,
+    agentId: params.agentId,
+    status: "failed",
+    startedAt: now,
+    completedAt: now,
+    response: null,
+    output: null,
+    toolCalls: [],
+    error: { code: "provider_api_error", message },
+    provider: "mastra",
+    model: "",
+    usage: null,
+    iterations: 0,
+  };
 }

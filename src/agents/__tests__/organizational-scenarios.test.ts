@@ -334,4 +334,51 @@ describe.skipIf(!hasDatabase || !hasXai)("live demonstration scenarios", () => {
     expect(result.response).toBeTruthy();
     expect(result.response?.toLowerCase()).not.toMatch(/i have sent|email was sent|whatsapp/);
   }, 180_000);
+
+  it("completes the four-step rowing-day collaboration through Mastra", async () => {
+    const { createOrganizationalCollaborationOrchestrator } = await import(
+      "../collaboration/runtime"
+    );
+    const {
+      DEFAULT_ROWING_DAY_OBJECTIVE,
+      INTRODUCTORY_ROWING_DAY_WORKFLOW_ID,
+    } = await import("../collaboration/workflow");
+
+    const orchestrator = await createOrganizationalCollaborationOrchestrator();
+    const started = await orchestrator.start({
+      workflowId: INTRODUCTORY_ROWING_DAY_WORKFLOW_ID,
+      objective: DEFAULT_ROWING_DAY_OBJECTIVE,
+    });
+
+    const startedAt = Date.now();
+    let record = await orchestrator.runUntilBlocked(started.id);
+    if (record.status === "failed") {
+      record = await orchestrator.retryFailedStep(started.id);
+      if (record.status === "failed" || record.status === "running" || record.status === "pending") {
+        record = await orchestrator.runUntilBlocked(started.id);
+      }
+    }
+
+    expect(record.status).toBe("completed");
+    expect(record.steps.every((step) => step.status === "completed")).toBe(true);
+    expect(record.artifacts.map((artifact) => artifact.artifactType)).toEqual([
+      "organizational_brief",
+      "event_plan",
+      "responsibility_proposals",
+      "communications_draft",
+      "consolidated_plan",
+    ]);
+    expect(record.workItems.every((item) => item.status === "proposed")).toBe(true);
+    expect(record.finalResult?.artifactType).toBe("consolidated_plan");
+    console.info(
+      JSON.stringify({
+        liveCollaborationDurationMs: Date.now() - startedAt,
+        stepModels: record.steps.map((step) => ({
+          stepKey: step.stepKey,
+          status: step.status,
+          attemptCount: step.attemptCount,
+        })),
+      }),
+    );
+  }, 900_000);
 });

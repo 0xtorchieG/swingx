@@ -105,6 +105,7 @@ export function mapExecutionToAgentRunInsert(
       model: result?.model ?? null,
       iterations: result?.iterations ?? null,
       tool_calls: result?.toolCalls ?? [],
+      runtime: "mastra",
     },
     outcome: result
       ? {

@@ -63,7 +63,6 @@ export type {
   AgentRuntime,
   AgentRuntimeDependencies,
   AgentRuntimeOptions,
-  ExecuteAgentRequest,
 } from "./runtime";
 export type {
   AgentDefinition,
@@ -73,6 +72,7 @@ export type {
   AgentExecutionStatus,
   AgentModelConfig,
   AgentToolContext,
+  ExecuteAgentRequest,
   TokenUsage,
   ToolCallRecord,
 } from "./types";

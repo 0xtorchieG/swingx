@@ -42,6 +42,14 @@ export interface AgentDefinitionInput {
   outputSchema?: z.ZodType;
 }
 
+export interface ExecuteAgentRequest {
+  agentId: string;
+  input: string | Record<string, unknown>;
+  context?: AgentExecutionContext;
+  signal?: AbortSignal;
+  outputSchema?: z.ZodType;
+}
+
 export interface AgentExecutionContext {
   organizationId?: string;
   /**
