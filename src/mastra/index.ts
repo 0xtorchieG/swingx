@@ -1,9 +1,11 @@
 import { Mastra } from "@mastra/core";
 import type { MastraModelConfig } from "@mastra/core/llm";
 import { InMemoryStore } from "@mastra/core/storage";
-import type { ToolRegistry } from "@/lib/tools/registry";
+import { createOrganizationalAgentRegistry } from "@/agents/organizational/registry";
 import type { AgentDefinition } from "@/agents/types";
 import { INTRODUCTORY_ROWING_DAY_WORKFLOW_ID } from "@/agents/collaboration/workflow";
+import { createOrganizationalToolRegistry } from "@/lib/tools/organizational";
+import type { ToolRegistry } from "@/lib/tools/registry";
 import { createMastraAgents } from "./agents";
 import { introductoryRowingDayWorkflow } from "./workflows/introductory-rowing-day";
 
@@ -35,6 +37,20 @@ export function createSwingxMastra(options: CreateSwingxMastraOptions): Mastra {
     logger: options.silent ? false : undefined,
   });
 }
+
+const platformAgents = createMastraAgents(
+  createOrganizationalAgentRegistry().list(),
+  createOrganizationalToolRegistry(),
+);
+
+/** Default instance for `mastra build` / Mastra Platform. */
+export const mastra = new Mastra({
+  agents: platformAgents,
+  workflows: {
+    [INTRODUCTORY_ROWING_DAY_WORKFLOW_ID]: introductoryRowingDayWorkflow,
+  },
+  storage: new InMemoryStore(),
+});
 
 export {
   introductoryRowingDayWorkflow,
