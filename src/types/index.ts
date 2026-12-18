@@ -11,8 +11,8 @@ export type {
 export type {
   Activity,
   Agent,
-  AgentExecution,
-  AgentExecutionStatus,
+  AgentRun,
+  AgentRunStatus,
   AgentStatus,
   Approval,
   ApprovalStatus,

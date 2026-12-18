@@ -390,7 +390,7 @@ export interface Database {
           },
         ];
       };
-      agent_executions: {
+      agent_runs: {
         Row: {
           id: string;
           organization_id: string;
@@ -398,7 +398,7 @@ export interface Database {
           tool_name: string | null;
           attempt: Json;
           outcome: Json | null;
-          status: Database["public"]["Enums"]["agent_execution_status"];
+          status: Database["public"]["Enums"]["agent_run_status"];
           error_message: string | null;
           approval_required: boolean;
           approval_id: string | null;
@@ -413,7 +413,7 @@ export interface Database {
           tool_name?: string | null;
           attempt?: Json;
           outcome?: Json | null;
-          status?: Database["public"]["Enums"]["agent_execution_status"];
+          status?: Database["public"]["Enums"]["agent_run_status"];
           error_message?: string | null;
           approval_required?: boolean;
           approval_id?: string | null;
@@ -428,7 +428,7 @@ export interface Database {
           tool_name?: string | null;
           attempt?: Json;
           outcome?: Json | null;
-          status?: Database["public"]["Enums"]["agent_execution_status"];
+          status?: Database["public"]["Enums"]["agent_run_status"];
           error_message?: string | null;
           approval_required?: boolean;
           approval_id?: string | null;
@@ -438,21 +438,21 @@ export interface Database {
         };
         Relationships: [
           {
-            foreignKeyName: "agent_executions_organization_id_fkey";
+            foreignKeyName: "agent_runs_organization_id_fkey";
             columns: ["organization_id"];
             isOneToOne: false;
             referencedRelation: "organizations";
             referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "agent_executions_agent_id_fkey";
+            foreignKeyName: "agent_runs_agent_id_fkey";
             columns: ["agent_id"];
             isOneToOne: false;
             referencedRelation: "agents";
             referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "agent_executions_approval_id_fkey";
+            foreignKeyName: "agent_runs_approval_id_fkey";
             columns: ["approval_id"];
             isOneToOne: false;
             referencedRelation: "approvals";
@@ -539,7 +539,7 @@ export interface Database {
         | "cancelled";
       participant_type: "human" | "agent";
       approval_status: "pending" | "approved" | "rejected" | "cancelled";
-      agent_execution_status:
+      agent_run_status:
         | "queued"
         | "running"
         | "succeeded"

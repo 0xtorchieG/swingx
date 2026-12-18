@@ -4,10 +4,10 @@ import type { Database } from "@/types/database";
 import { getPublicSupabaseEnv } from "./env";
 
 export async function createServerSupabaseClient() {
-  const { url, anonKey } = getPublicSupabaseEnv();
+  const { url, publishableKey } = getPublicSupabaseEnv();
   const cookieStore = await cookies();
 
-  return createServerClient<Database>(url, anonKey, {
+  return createServerClient<Database>(url, publishableKey, {
     cookies: {
       getAll() {
         return cookieStore.getAll();

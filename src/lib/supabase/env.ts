@@ -2,25 +2,27 @@ import { z } from "zod";
 
 const publicEnvSchema = z.object({
   url: z.string().url("NEXT_PUBLIC_SUPABASE_URL must be a valid URL."),
-  anonKey: z.string().min(1, "A Supabase anon or publishable key is required."),
+  publishableKey: z
+    .string()
+    .min(1, "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is required."),
 });
 
 export interface PublicSupabaseEnv {
   url: string;
-  anonKey: string;
+  publishableKey: string;
 }
 
-function readAnonKey(): string | undefined {
+function readPublishableKey(): string | undefined {
   return (
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   );
 }
 
 export function getPublicSupabaseEnv(): PublicSupabaseEnv {
   const parsed = publicEnvSchema.safeParse({
     url: process.env.NEXT_PUBLIC_SUPABASE_URL,
-    anonKey: readAnonKey(),
+    publishableKey: readPublishableKey(),
   });
 
   if (!parsed.success) {

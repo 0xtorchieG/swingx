@@ -26,6 +26,8 @@ function getServiceRoleKey(): string {
 export function createServiceRoleClient() {
   const { url } = getPublicSupabaseEnv();
 
+  // This client bypasses Row Level Security. Callers in src/services must
+  // authorize the acting user or agent before any write.
   return createClient<Database>(url, getServiceRoleKey(), {
     auth: {
       persistSession: false,

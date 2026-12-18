@@ -5,7 +5,7 @@ import type { Database } from "@/types/database";
 import { getPublicSupabaseEnv } from "./env";
 
 export function createBrowserSupabaseClient() {
-  const { url, anonKey } = getPublicSupabaseEnv();
+  const { url, publishableKey } = getPublicSupabaseEnv();
 
-  return createBrowserClient<Database>(url, anonKey);
+  return createBrowserClient<Database>(url, publishableKey);
 }

@@ -19,7 +19,7 @@ export type TaskStatus =
   | "cancelled";
 export type ParticipantType = "human" | "agent";
 export type ApprovalStatus = "pending" | "approved" | "rejected" | "cancelled";
-export type AgentExecutionStatus =
+export type AgentRunStatus =
   | "queued"
   | "running"
   | "succeeded"
@@ -35,7 +35,7 @@ export type Goal = TableRow<"goals">;
 export type Initiative = TableRow<"initiatives">;
 export type Task = TableRow<"tasks">;
 export type Approval = TableRow<"approvals">;
-export type AgentExecution = TableRow<"agent_executions">;
+export type AgentRun = TableRow<"agent_runs">;
 export type Activity = TableRow<"activities">;
 
 export const ORGANIZATION_ROLES = [
