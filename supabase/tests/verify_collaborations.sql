@@ -52,8 +52,10 @@ select 'collaboration_select_only' as check,
       and cmd in ('INSERT', 'UPDATE', 'DELETE', 'ALL')
   ) as write_policies;
 
-select 'no_seeded_collaborations' as check,
-  (select count(*) from public.collaborations) as value;
+select 'seeded_demo_collaboration' as check,
+  (select count(*) from public.collaborations
+    where id = 'f3000000-0000-4000-8000-000000000001'
+      and status = 'completed') as value;
 
 select 'work_items_are_proposed' as check,
   (select count(*) from public.collaboration_work_items where status <> 'proposed') as value;

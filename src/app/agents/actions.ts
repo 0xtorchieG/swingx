@@ -79,5 +79,6 @@ function failureView(code: AgentErrorCode, message: string): AgentInvocationView
     iterations: 0,
     startedAt: now,
     completedAt: now,
+    purposeAlignment: null,
   };
 }

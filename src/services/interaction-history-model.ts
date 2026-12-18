@@ -7,6 +7,38 @@ import type {
 
 export const DEMO_SEED_SOURCE = "demo_seed";
 
+export const INTERACTION_EVENT_TYPES = [
+  "initiative.opened",
+  "human.requested",
+  "expertise.identified",
+  "availability.researched",
+  "contribution.added",
+  "responsibility.proposed",
+  "collaboration.started",
+  "collaboration.step_completed",
+  "collaboration.completed",
+  "artifact.produced",
+  "work_item.proposed",
+  "communications.drafted",
+  "coordination.consolidated",
+  "proposal.reviewed",
+  "agent.responded",
+] as const;
+
+export type InteractionEventType = (typeof INTERACTION_EVENT_TYPES)[number];
+
+export interface InteractionActivityRow {
+  id: string;
+  actorType: ParticipantType;
+  actorId: string | null;
+  activityType: string;
+  summary: string;
+  entityType: string | null;
+  entityId: string | null;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+}
+
 function asObject(value: unknown): Record<string, unknown> {
   if (value && typeof value === "object" && !Array.isArray(value)) {
     return value as Record<string, unknown>;
@@ -45,13 +77,7 @@ function actorRef(
 
 export function isSeededDemoMetadata(metadata: unknown): boolean {
   const record = asObject(metadata);
-  const origin = asString(record.origin);
-  return (
-    asBoolean(record.seeded) ||
-    asString(record.source) === DEMO_SEED_SOURCE ||
-    origin === "seeded" ||
-    origin === "demo"
-  );
+  return asBoolean(record.seeded) || asString(record.source) === DEMO_SEED_SOURCE;
 }
 
 export function isSimulatedMetadata(metadata: unknown): boolean {
@@ -77,17 +103,7 @@ function relatedId(
   return null;
 }
 
-export function toInteractionEvent(row: {
-  id: string;
-  actorType: ParticipantType;
-  actorId: string | null;
-  activityType: string;
-  summary: string;
-  entityType: string | null;
-  entityId: string | null;
-  metadata: Record<string, unknown>;
-  createdAt: string;
-}): InteractionEvent {
+export function toInteractionEvent(row: InteractionActivityRow): InteractionEvent {
   const metadata = asObject(row.metadata);
   const targetType = asActorType(metadata.targetActorType);
   const targetId = asString(metadata.targetActorId);
@@ -120,14 +136,4 @@ export function toInteractionEvent(row: {
 
 export function activityRecordToInteraction(row: ActivityRecord): InteractionEvent {
   return toInteractionEvent(row);
-}
-
-export function isInteractionHistoryPage(value: unknown): value is {
-  items: InteractionEvent[];
-} {
-  if (!value || typeof value !== "object") {
-    return false;
-  }
-
-  return Array.isArray((value as { items?: unknown }).items);
 }

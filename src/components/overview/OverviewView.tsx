@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Separator } from "@/components/ui/separator";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { isSeededDemoMetadata, isSimulatedMetadata } from "@/services/interaction-history-model";
 import type { CollaborationSummary } from "@/types/collaboration";
 import type { AgentParticipant, OrganizationalSnapshot } from "@/types/organizational-context";
 
@@ -287,8 +288,22 @@ export function OverviewView({
                 {snapshot.recentActivities.slice(0, 8).map((activity) => (
                   <li key={activity.id}>
                     <p className="text-sm text-foreground">{activity.summary}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {activity.actorType} · {activity.activityType} · {formatStamp(activity.createdAt)}
+                    <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                      <span>{formatStamp(activity.createdAt)}</span>
+                      {isSeededDemoMetadata(activity.metadata) ? (
+                        <span className="rounded-full border border-line px-2 py-0.5 text-[10px] uppercase tracking-[0.16em] text-sand">
+                          Demo history
+                        </span>
+                      ) : (
+                        <span className="rounded-full border border-line px-2 py-0.5 text-[10px] uppercase tracking-[0.16em] text-teal">
+                          Live
+                        </span>
+                      )}
+                      {isSimulatedMetadata(activity.metadata) ? (
+                        <span className="rounded-full border border-line px-2 py-0.5 text-[10px] uppercase tracking-[0.16em] text-coral">
+                          Simulated
+                        </span>
+                      ) : null}
                     </p>
                   </li>
                 ))}

@@ -4,9 +4,8 @@ import type { ParticipantType } from "./organization";
  * Ticket 10 interaction-history contract.
  *
  * Ticket 11 visualizes this shape. It does not define a second backend model.
- * When Ticket 10 exports `listInteractionHistory`, the UI loader consumes it
- * directly. Until then, a frontend adapter maps existing organizational
- * records onto this contract without inventing events.
+ * The UI loader consumes `listInteractionHistory`. A frontend adapter can also
+ * map existing organizational records onto this contract without inventing events.
  */
 
 export const INTERACTION_PAIR_KINDS = [

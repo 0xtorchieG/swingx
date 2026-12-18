@@ -5,6 +5,7 @@
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildInteractionHistorySeed } from "./generate-interaction-history-seed.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ORG = "a0000000-0000-4000-8000-000000000001";
@@ -1160,8 +1161,10 @@ function buildSeed() {
 --   7 groups, 89 group memberships
 --   12 organizational roles, 17 role assignments
 --   18 skills, 127 social relationships
+--   45 seeded activities, 4 agent_runs, 1 demo collaboration
 --   Agent relationship edges are not seeded. Existing relationship types are
 --   human-centric; fabricating ties would invent organizational facts.
+--   Interaction history is synthetic demo data appended after the graph rows.
 
 insert into public.organizations (id, name, description, purpose)
 values (
@@ -1474,6 +1477,6 @@ where actor.agent_id = mapping.agent_id
 
 const { sql: seedSql, counts } = buildSeed();
 const out = join(__dirname, "..", "supabase", "seed.sql");
-writeFileSync(out, seedSql);
+writeFileSync(out, `${seedSql.replace(/\s*$/, "\n")}\n${buildInteractionHistorySeed()}`);
 console.log(`Wrote ${out}`);
 console.log(JSON.stringify(counts, null, 2));

@@ -87,6 +87,15 @@ function InvocationResult({ result }: { result: AgentInvocationView }) {
         {failed ? "Did not finish" : "Response"} · {result.status}
         {result.iterations > 0 ? ` · ${result.iterations} steps` : ""}
       </p>
+      {result.purposeAlignment && result.purposeAlignment.outcome !== "aligned" ? (
+        <p className="text-sm leading-6 text-sand">
+          {result.purposeAlignment.outcome === "adjacent"
+            ? "This is close to the club's current focus. The answer stays tied to our rowing purpose."
+            : result.purposeAlignment.outcome === "unclear"
+              ? "This needs a clearer link to the club's current goals before substantial work can start."
+              : "This sits outside the club's current purpose."}
+        </p>
+      ) : null}
       {result.error ? (
         <p className="text-sm leading-6 text-coral">{result.error.message}</p>
       ) : null}

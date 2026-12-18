@@ -1,6 +1,6 @@
 begin;
 
-select plan(10);
+select plan(12);
 
 -- The full 50-member seed lives in supabase/seed.sql and upserts on stable ids.
 -- This test checks the uniqueness contracts that make that seed re-runnable,
@@ -310,6 +310,92 @@ select is(
   ),
   1,
   'agent insert trigger does not create a second actor when the agent is upserted'
+);
+
+insert into public.activities (
+  id,
+  organization_id,
+  actor_type,
+  actor_id,
+  activity_type,
+  summary,
+  entity_type,
+  entity_id,
+  metadata,
+  created_at
+)
+values (
+  'f0000000-0000-4000-8000-000000000001',
+  'a0000000-0000-4000-8000-000000000001',
+  'human',
+  'c0000000-0000-4000-8000-000000000001',
+  'initiative.opened',
+  'Helena Voss opened planning for the Introductory Rowing Day.',
+  'initiative',
+  'a0000000-0000-4000-8000-000000000003',
+  '{"seeded": true, "source": "demo_seed"}'::jsonb,
+  '2026-12-02 09:15:00+00'
+)
+on conflict (id) do update
+set
+  actor_type = excluded.actor_type,
+  actor_id = excluded.actor_id,
+  activity_type = excluded.activity_type,
+  summary = excluded.summary,
+  metadata = excluded.metadata,
+  created_at = excluded.created_at;
+
+insert into public.activities (
+  id,
+  organization_id,
+  actor_type,
+  actor_id,
+  activity_type,
+  summary,
+  entity_type,
+  entity_id,
+  metadata,
+  created_at
+)
+values (
+  'f0000000-0000-4000-8000-000000000001',
+  'a0000000-0000-4000-8000-000000000001',
+  'human',
+  'c0000000-0000-4000-8000-000000000001',
+  'initiative.opened',
+  'Helena Voss opened planning for the Introductory Rowing Day.',
+  'initiative',
+  'a0000000-0000-4000-8000-000000000003',
+  '{"seeded": true, "source": "demo_seed"}'::jsonb,
+  '2026-12-02 09:15:00+00'
+)
+on conflict (id) do update
+set
+  actor_type = excluded.actor_type,
+  actor_id = excluded.actor_id,
+  activity_type = excluded.activity_type,
+  summary = excluded.summary,
+  metadata = excluded.metadata,
+  created_at = excluded.created_at;
+
+select is(
+  (
+    select count(*)::integer
+    from public.activities
+    where id = 'f0000000-0000-4000-8000-000000000001'
+  ),
+  1,
+  'upserting a seeded activity twice does not duplicate the row'
+);
+
+select is(
+  (
+    select (metadata->>'seeded')::boolean
+    from public.activities
+    where id = 'f0000000-0000-4000-8000-000000000001'
+  ),
+  true,
+  'seeded interaction history stays marked as demo data'
 );
 
 select * from finish();

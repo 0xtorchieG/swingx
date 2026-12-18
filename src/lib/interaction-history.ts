@@ -3,19 +3,22 @@ import "server-only";
 /**
  * Ticket 11 loader for the Ticket 10 interaction-history contract.
  *
- * Preferred source: `listInteractionHistory` from `@/services`. Until that
- * export lands on this UI branch, this adapter maps `activities`,
- * collaborations and agent runs onto the same contract. It does not invent
- * events or persist a second interaction model.
+ * Preferred source: `listInteractionHistory` from `@/services`. If that page
+ * cannot be loaded, this adapter maps `activities`, collaborations and agent
+ * runs onto the same contract. It does not invent events or persist a second
+ * interaction model.
  */
 
 import {
   getCollaborationById,
   listAllOrganizationMembers,
   listCollaborations,
+  activityRecordToInteraction,
+  listInteractionHistory,
   listOrganizationalAgents,
   listRecentActivities,
   listRecentAgentRuns,
+  toInteractionEvent,
 } from "@/services";
 import { catalogEntryFor } from "@/agents/organizational/catalog";
 import type { CollaborationRecord, CollaborationStepRecord } from "@/types/collaboration";
@@ -29,11 +32,6 @@ import type {
   AgentRunSummary,
   InteractionEvent as ContractEvent,
 } from "@/types/organizational-context";
-import {
-  activityRecordToInteraction,
-  isInteractionHistoryPage,
-  toInteractionEvent,
-} from "./interaction-contract";
 import {
   deriveInteractionConnections,
   describeHandoff,
@@ -63,9 +61,11 @@ export async function loadInteractionHistory(): Promise<InteractionHistory> {
   const lookup = participantLookup({ members, agents });
   const objectiveById = objectivesFromCollaborations(collaborations);
 
-  const fromTicket10 = await loadTicket10Events();
-  const contractEvents =
-    fromTicket10 ?? (await loadFallbackContractEvents(collaborations, agents, lookup));
+  const fromTicket10 = (await loadTicket10Events()) ?? [];
+  const extra = await loadFallbackContractEvents(collaborations, agents, lookup);
+  const contractEvents = [...new Map(
+    [...fromTicket10, ...extra].map((event) => [event.id, event] as const),
+  ).values()];
 
   const events = contractEvents.map((event) =>
     viewEventFromContract(event, lookup, objectiveById),
@@ -78,18 +78,7 @@ export async function loadInteractionHistory(): Promise<InteractionHistory> {
 }
 
 async function loadTicket10Events(): Promise<ContractEvent[] | null> {
-  const services = (await import("@/services")) as Record<string, unknown>;
-  const candidate = services.listInteractionHistory ?? services.getInteractionHistory;
-
-  if (typeof candidate !== "function") {
-    return null;
-  }
-
-  const result: unknown = await candidate({ limit: HISTORY_LIMIT });
-  if (!isInteractionHistoryPage(result)) {
-    return null;
-  }
-
+  const result = await listInteractionHistory({ limit: HISTORY_LIMIT });
   return result.items;
 }
 

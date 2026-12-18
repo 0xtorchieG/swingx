@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { InteractionEvent, InteractionParticipant } from "@/types/interaction-history";
-import { toInteractionEvent } from "./interaction-contract";
+import { toInteractionEvent } from "@/services/interaction-history-model";
 import {
   connectionIdFor,
   deriveInteractionConnections,

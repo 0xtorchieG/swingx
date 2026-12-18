@@ -57,13 +57,20 @@ export type {
   ProviderCompletionResponse,
   XaiProviderConfig,
 } from "./providers";
+export {
+  allowAllPurposeEvaluator,
+  createModelPurposeEvaluator,
+  evaluatePurposeAlignment,
+  fixedPurposeEvaluator,
+  seededRowingClubPurposeContext,
+} from "./purpose";
+export type { PurposeAssessment, PurposeEvaluator, PurposeOutcome } from "./purpose";
 export { AgentRegistry, defineAgent } from "./registry";
 export { createAgentRuntime, executeAgent } from "./runtime";
 export type {
   AgentRuntime,
   AgentRuntimeDependencies,
   AgentRuntimeOptions,
-  ExecuteAgentRequest,
 } from "./runtime";
 export type {
   AgentDefinition,
@@ -73,6 +80,7 @@ export type {
   AgentExecutionStatus,
   AgentModelConfig,
   AgentToolContext,
+  ExecuteAgentRequest,
   TokenUsage,
   ToolCallRecord,
 } from "./types";

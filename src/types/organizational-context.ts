@@ -305,8 +305,8 @@ export interface ActivityRecord {
 export type ActivityPage = PageResult<ActivityRecord>;
 
 /**
- * Ticket 10 interaction-history contract.
- * An interaction is a recorded event, not a lasting social relationship.
+ * Organization-scoped interaction between humans and agents.
+ * Distinct from social relationships: an interaction is an event, not a tie.
  */
 export interface InteractionActorRef {
   actorType: ParticipantType;

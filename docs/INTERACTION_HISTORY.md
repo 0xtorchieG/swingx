@@ -28,13 +28,10 @@ contract:
 - derived `InteractionConnection`s — temporary links from events, never
   lasting social ties
 
-When Ticket 10 exports `listInteractionHistory()` from `src/services`, the UI
-loader in `src/lib/interaction-history.ts` uses it directly.
-
-## Current branch
-
-Ticket 10 is not merged into this UI branch. Until it is, the loader maps
-existing organizational records onto the same contract:
+The UI loader in `src/lib/interaction-history.ts` calls
+`listInteractionHistory()` from `src/services`. If that page cannot be loaded,
+it falls back to mapping existing organizational records onto the same
+contract:
 
 - Collaboration steps and agent-to-agent handoffs
 - `activities` rows through `toInteractionEvent` (including Ticket 10
@@ -42,5 +39,4 @@ existing organizational records onto the same contract:
 - Live `agent_runs` as single-participant contributions
 
 The adapter does not invent events, seed fake history, or write a second
-interaction table. Human–agent and human–human connections appear when
-Ticket 10 (or seeded activity metadata) records a `targetActor`.
+interaction table.
