@@ -19,6 +19,7 @@ import {
 import { createOrganizationalRuntime } from "../organizational/runtime";
 import { MemoryExecutionPersistence } from "../persistence/memory";
 import { ScriptedProvider, textResponse } from "../test-support/scripted-provider";
+import { mastra } from "@/mastra";
 import { toMastraTool } from "@/mastra/tools";
 import { COLLABORATION_WORKFLOW_STEP_IDS } from "@/mastra/workflows/introductory-rowing-day";
 import { INTRODUCTORY_ROWING_DAY_WORKFLOW_ID } from "../collaboration/workflow";
@@ -26,6 +27,15 @@ import { INTRODUCTORY_ROWING_DAY_WORKFLOW_ID } from "../collaboration/workflow";
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 
 describe("Mastra organizational agents", () => {
+  it("exports a Mastra instance for the platform CLI", () => {
+    expect(mastra.getAgentById("organization-coordinator").id).toBe(
+      "organization-coordinator",
+    );
+    expect(mastra.getWorkflow(INTRODUCTORY_ROWING_DAY_WORKFLOW_ID).id).toBe(
+      INTRODUCTORY_ROWING_DAY_WORKFLOW_ID,
+    );
+  });
+
   it("registers all three agents on the Mastra instance", () => {
     const runtime = createOrganizationalRuntime({
       persistence: new MemoryExecutionPersistence(),
