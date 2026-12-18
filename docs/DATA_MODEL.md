@@ -151,3 +151,9 @@ The demo seed is applied in the Supabase SQL Editor as a privileged role. It doe
 All 50 people are members of SwingX Rowing Club. Two are inactive for the season (Hana Kim, Martin Shaw). The rest are active.
 
 Do not run `supabase db reset` against the hosted project.
+
+## Shared organizational context
+
+`src/services/` reads this schema for the server-configured demo club. The service layer, the unified snapshot, and the rule that agents go through tools and services are documented in `docs/ORGANIZATIONAL_CONTEXT.md`.
+
+Services never take an organization id from a caller. They resolve SwingX Rowing Club on the server and add `organization_id` to every query. `person_availability` has no `organization_id`; availability queries are limited to person ids that belong to that club.
